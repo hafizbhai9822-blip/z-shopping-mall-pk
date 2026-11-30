@@ -40,7 +40,39 @@
 .checkbox-row input{width:auto}
 .checkbox-row label{display:inline;margin:0}
 #address-status{font-size:13px;margin-top:7px;color:#087f5b}
-@media(max-width:650px){.detail-card{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr;gap:0}}
+
+/* Automatic delivery and return information */
+.product-policies{
+  margin:20px 0;
+  border:1px solid #e1e8e4;
+  border-radius:10px;
+  overflow:hidden;
+  background:#f9fcfa;
+}
+.policy-row{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:15px;
+  border-bottom:1px solid #e5e5e5;
+}
+.policy-row:last-child{border-bottom:none}
+.policy-icon{
+  font-size:23px;
+  width:35px;
+  text-align:center;
+}
+.policy-text strong{
+  display:block;
+  color:#087f5b;
+  margin-bottom:3px;
+}
+.policy-text small{color:#666;font-size:13px}
+
+@media(max-width:650px){
+  .detail-card{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr;gap:0}
+}
 </style>
 </head>
 
@@ -116,12 +148,45 @@ async function loadProductDetail(){
         <div id="main-media" class="main-media"></div>
         <div id="media-gallery" class="media-gallery"></div>
       </div>
+
       <div class="detail-info">
         <h1>${escapeHTML(product.name)}</h1>
+
         <div class="detail-price">${priceHTML}</div>
+
         <p><strong>Availability:</strong>
           ${Number(product.stock)>0?"In Stock":"Out of Stock"}
         </p>
+
+        <!-- Automatically displayed on every product -->
+        <div class="product-policies">
+
+          <div class="policy-row">
+            <div class="policy-icon">🚚</div>
+            <div class="policy-text">
+              <strong>Delivery in 3–5 days</strong>
+              <small>Expected delivery time</small>
+            </div>
+          </div>
+
+          <div class="policy-row">
+            <div class="policy-icon">↩️</div>
+            <div class="policy-text">
+              <strong>Return allowed within 3 days</strong>
+              <small>3-day return policy</small>
+            </div>
+          </div>
+
+          <div class="policy-row">
+            <div class="policy-icon">💳</div>
+            <div class="policy-text">
+              <strong>Free Delivery on Advance Payment</strong>
+              <small>Pay in advance and get free delivery</small>
+            </div>
+          </div>
+
+        </div>
+
         <h3>Product Details</h3>
         <div class="detail-description">${escapeHTML(product.description||"No description available.")}</div>
       </div>
@@ -139,6 +204,7 @@ async function loadProductDetail(){
             <label for="customer-name">Full Name *</label>
             <input id="customer-name" required maxlength="100" placeholder="Your full name">
           </div>
+
           <div>
             <label for="customer-phone">Mobile Number *</label>
             <input id="customer-phone" type="tel" required maxlength="20" placeholder="03XXXXXXXXX">
@@ -156,6 +222,7 @@ async function loadProductDetail(){
             <label for="customer-city">City *</label>
             <input id="customer-city" required maxlength="80" placeholder="Enter your city">
           </div>
+
           <div>
             <label for="customer-area">Sector / Block / Area *</label>
             <input id="customer-area" required maxlength="120" placeholder="Enter your area">
@@ -190,6 +257,7 @@ async function loadProductDetail(){
           <p><strong>Unit Price:</strong> Rs. ${money(price)}</p>
           <p><strong>Quantity:</strong> <span id="summary-quantity">1</span></p>
           <p><strong>Total:</strong> Rs. <span id="summary-total">${money(price)}</span></p>
+          <p style="color:#087f5b"><strong>Advance Payment: Free Delivery</strong></p>
         </div>
 
         <h3>Payment Method</h3>
@@ -206,6 +274,7 @@ async function loadProductDetail(){
           <p id="payment-account"></p>
           <p><strong>Account Title:</strong> Muhammad Zubair</p>
           <p>ادائیگی کرنے کے بعد رسید محفوظ رکھیں۔</p>
+          <p style="color:#087f5b"><strong>Advance payment پر Free Delivery ہوگی۔</strong></p>
         </div>
 
         <button class="place-order-btn" id="place-order-btn" type="submit"
@@ -451,7 +520,8 @@ async function loadProductDetail(){
       message+=`Total: Rs. ${total}\n`;
 
       if(method!=="COD"){
-        message+="Payment Status: Awaiting payment verification";
+        message+="Payment Status: Awaiting payment verification\n";
+        message+="Delivery: Free (Advance Payment)\n";
       }
 
       const whatsappLink=`https://wa.me/923026790033?text=${encodeURIComponent(message)}`;
