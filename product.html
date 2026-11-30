@@ -58,6 +58,8 @@
 <script src="supabase.js"></script>
 
 <script>
+const COD_DELIVERY_CHARGE = 250;
+
 function escapeHTML(value){
   return String(value??"").replace(/[&<>"']/g,c=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -132,6 +134,7 @@ async function loadProductDetail(){
         <div class="delivery-policies">
           <p>↩️ <strong>Return:</strong> Allowed within 3 days</p>
           <p>🚚 <strong>Delivery:</strong> 3–5 days</p>
+          <p>💵 <strong>COD Delivery:</strong> Rs. 250</p>
           <p>🎁 <strong>Free Delivery:</strong> On advance payment</p>
         </div>
       </div>
@@ -216,9 +219,9 @@ async function loadProductDetail(){
           <p><strong>Unit Price:</strong> Rs. ${money(price)}</p>
           <p><strong>Quantity:</strong> <span id="summary-quantity">1</span></p>
           <p><strong>Product Total:</strong> Rs. <span id="summary-product-total">${money(price)}</span></p>
-          <p><strong>Delivery Charges:</strong> <span id="summary-delivery">شہر درج کریں</span></p>
-          <p class="total-line"><strong>Grand Total:</strong> Rs. <span id="summary-total">${money(price)}</span></p>
-          <div id="delivery-status">COD کے لیے شہر درج کریں۔ ایڈوانس ادائیگی پر ڈیلیوری مفت ہے۔</div>
+          <p><strong>Delivery Charges:</strong> Rs. <span id="summary-delivery">${COD_DELIVERY_CHARGE}</span></p>
+          <p class="total-line"><strong>Grand Total:</strong> Rs. <span id="summary-total">${money(price+COD_DELIVERY_CHARGE)}</span></p>
+          <div id="delivery-status">COD پر Rs. 250 ڈیلیوری چارجز ہوں گے۔ ایڈوانس ادائیگی پر ڈیلیوری مفت ہے۔</div>
         </div>
 
         <button class="place-order-btn" id="place-order-btn" type="submit"
@@ -270,21 +273,7 @@ async function loadProductDetail(){
 
   showMedia(0);
 
-  // Load city delivery charges from Supabase
-  let cityCharges=[];
-  let cityChargesError=false;
-
-  const {data:chargesData,error:chargesError}=await supabaseClient
-    .from("city_delivery_charges")
-    .select("city,delivery_charge");
-
-  if(chargesError){
-    console.error("Delivery charges load error:",chargesError);
-    cityChargesError=true;
-  }else{
-    cityCharges=chargesData||[];
-  }
-
+  // Fixed delivery charges: COD Rs. 250, advance payment free
   const quantityInput=document.getElementById("order-quantity");
   const cityInput=document.getElementById("customer-city");
   const paymentMethod=document.getElementById("payment-method");
@@ -292,33 +281,7 @@ async function loadProductDetail(){
   const placeButton=document.getElementById("place-order-btn");
 
   function getDeliveryCharge(){
-    if(paymentMethod.value!=="COD"){
-      return {fee:0,valid:true,label:"Free Delivery"};
-    }
-
-    if(cityChargesError){
-      return {fee:0,valid:false,label:"چارجز لوڈ نہیں ہو سکے"};
-    }
-
-    const city=cityInput.value.trim().toLowerCase();
-
-    if(!city){
-      return {fee:0,valid:false,label:"شہر درج کریں"};
-    }
-
-    const match=cityCharges.find(item=>
-      String(item.city).trim().toLowerCase()===city
-    );
-
-    if(!match){
-      return {fee:0,valid:false,label:"اس شہر کے چارجز دستیاب نہیں"};
-    }
-
-    return {
-      fee:Number(match.delivery_charge||0),
-      valid:true,
-      label:"Rs. "+money(match.delivery_charge)
-    };
+    return paymentMethod.value==="COD" ? COD_DELIVERY_CHARGE : 0;
   }
 
   function updateSummary(){
@@ -327,31 +290,26 @@ async function loadProductDetail(){
     quantityInput.value=quantity;
 
     const productTotal=price*quantity;
-    const delivery=getDeliveryCharge();
-    const grandTotal=productTotal+delivery.fee;
+    const deliveryFee=getDeliveryCharge();
+    const grandTotal=productTotal+deliveryFee;
 
     document.getElementById("summary-quantity").textContent=quantity;
     document.getElementById("summary-product-total").textContent=money(productTotal);
-    document.getElementById("summary-delivery").textContent=delivery.label;
+    document.getElementById("summary-delivery").textContent=money(deliveryFee);
     document.getElementById("summary-total").textContent=money(grandTotal);
 
-    if(paymentMethod.value!=="COD"){
-      deliveryStatus.textContent="ایڈوانس ادائیگی پر ڈیلیوری مفت ہے۔";
-      deliveryStatus.style.color="#087f5b";
-    }else if(delivery.valid){
-      deliveryStatus.textContent="آپ کے شہر کے ڈیلیوری چارجز شامل کر دیے گئے ہیں۔";
-      deliveryStatus.style.color="#087f5b";
+    if(paymentMethod.value==="COD"){
+      deliveryStatus.textContent="COD پر Rs. 250 ڈیلیوری چارجز شامل ہیں۔";
     }else{
-      deliveryStatus.textContent=delivery.label+"۔ براہ کرم درست شہر درج کریں یا دکان سے رابطہ کریں۔";
-      deliveryStatus.style.color="#c0392b";
+      deliveryStatus.textContent="ایڈوانس ادائیگی پر ڈیلیوری بالکل مفت ہے۔";
     }
 
-    return {productTotal,delivery,grandTotal};
+    deliveryStatus.style.color="#087f5b";
+
+    return {productTotal,deliveryFee,grandTotal};
   }
 
   quantityInput.addEventListener("input",updateSummary);
-  cityInput.addEventListener("input",updateSummary);
-  cityInput.addEventListener("change",updateSummary);
 
   // Payment details
   const paymentDetails=document.getElementById("payment-details");
@@ -468,12 +426,6 @@ async function loadProductDetail(){
 
     const summary=updateSummary();
 
-    if(!summary.delivery.valid){
-      alert("اس شہر کے ڈیلیوری چارجز دستیاب نہیں۔ براہ کرم شہر کا نام درست درج کریں۔");
-      cityInput.focus();
-      return;
-    }
-
     const fullAddress=
       `Area: ${area}\nAddress: ${address}\nNearby Place: ${nearby}\nAddress Type: ${addressType}\nAlternate Phone: ${alternatePhone}`;
 
@@ -512,7 +464,9 @@ async function loadProductDetail(){
       }
 
       const orderNumber=orderData.order_number;
-      const finalDelivery=Number(orderData.delivery_charge??summary.delivery.fee);
+
+      // Use the delivery fee calculated by the updated database function.
+      const finalDelivery=Number(orderData.delivery_charge??summary.deliveryFee);
       const finalTotal=Number(orderData.total??(summary.productTotal+finalDelivery));
 
       // Save default address in Supabase after successful order
