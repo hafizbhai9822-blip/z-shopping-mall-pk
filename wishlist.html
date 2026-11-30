@@ -1,0 +1,72 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Wishlist | Z.Shopping Mall.pk</title>
+
+<link rel="stylesheet" href="style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
+
+<style>
+.wishlist-page {
+  max-width: 1200px;
+  margin: 35px auto;
+  padding: 20px;
+}
+
+.wishlist-page h1 {
+  text-align: center;
+  margin-bottom: 30px;
+  color: #087f5b;
+}
+
+#wishlist-products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+  gap: 20px;
+}
+
+.wishlist-back {
+  display: inline-block;
+  background: #087f5b;
+  color: white;
+  padding: 11px 20px;
+  border-radius: 7px;
+  text-decoration: none;
+  margin-bottom: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+  <div class="logo">Z.Shopping <span>Mall.pk</span></div>
+
+  <nav>
+    <a href="index.html">Home</a>
+    <a href="index.html#products-section">Products</a>
+    <a href="wishlist.html">❤️ Wishlist</a>
+  </nav>
+</header>
+
+<main class="wishlist-page">
+
+  <a href="index.html" class="wishlist-back">
+    ← Back to Shopping
+  </a>
+
+  <h1>❤️ My Wishlist</h1>
+
+  <div id="wishlist-products"></div>
+
+</main>
+
+<script src="script.js"></script>
+
+</body>
+</html>
