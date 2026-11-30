@@ -17,34 +17,24 @@
   margin: auto;
   text-align: center;
 }
-
-#store-reviews h2 {
-  margin-bottom: 20px;
-}
-
+#store-reviews h2 { margin-bottom: 20px; }
 #store-rating-summary {
   background: #f5f5f5;
   padding: 22px;
   border-radius: 12px;
   margin-bottom: 25px;
 }
-
 #store-rating-summary h3 {
   font-size: 32px;
   color: #087f5b;
   margin: 5px;
 }
-
-#store-rating-summary p {
-  margin: 5px;
-}
-
+#store-rating-summary p { margin: 5px; }
 .rating-breakdown {
   max-width: 350px;
   margin: 15px auto 0;
   text-align: left;
 }
-
 .rating-row {
   display: flex;
   align-items: center;
@@ -52,7 +42,6 @@
   margin: 6px 0;
   font-size: 14px;
 }
-
 .rating-bar {
   flex: 1;
   height: 9px;
@@ -60,12 +49,10 @@
   border-radius: 10px;
   overflow: hidden;
 }
-
 .rating-fill {
   height: 100%;
   background: #f5b301;
 }
-
 #reviews-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -73,30 +60,25 @@
   margin: 25px 0;
   text-align: left;
 }
-
 .review-card {
   background: #f7f7f7;
   padding: 17px;
   border-radius: 10px;
   border: 1px solid #eee;
 }
-
 .review-card strong {
   display: block;
   margin-bottom: 8px;
 }
-
 .review-stars {
   color: #f5b301;
   font-size: 20px;
   margin: 5px 0;
 }
-
 .review-date {
   color: #777;
   font-size: 12px;
 }
-
 #review-form {
   max-width: 500px;
   margin: 30px auto 0;
@@ -105,7 +87,6 @@
   border-radius: 12px;
   text-align: left;
 }
-
 #review-form input,
 #review-form select,
 #review-form textarea {
@@ -118,7 +99,6 @@
   border-radius: 7px;
   font-size: 15px;
 }
-
 #review-form button {
   width: 100%;
   padding: 12px;
@@ -129,10 +109,15 @@
   cursor: pointer;
   font-size: 16px;
 }
-
 #review-form button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* WISHLIST LINK */
+.wishlist-nav {
+  color: #e63946 !important;
+  font-weight: bold;
 }
 
 /* CUSTOMER CHAT */
@@ -149,7 +134,6 @@
   cursor: pointer;
   font-size: 16px;
 }
-
 #chat-box {
   display: none;
   position: fixed;
@@ -166,7 +150,6 @@
   overflow: hidden;
   font-family: Arial, sans-serif;
 }
-
 #chat-head {
   background: #087f5b;
   color: white;
@@ -175,14 +158,12 @@
   justify-content: space-between;
   align-items: center;
 }
-
 #chat-messages {
   height: 235px;
   overflow-y: auto;
   padding: 10px;
   background: #f5f5f5;
 }
-
 .chat-msg {
   padding: 9px 12px;
   border-radius: 10px;
@@ -191,21 +172,15 @@
   overflow-wrap: anywhere;
   font-size: 14px;
 }
-
 .chat-customer {
   background: #d9fdd3;
   margin-left: auto;
 }
-
 .chat-admin {
   background: white;
   margin-right: auto;
 }
-
-#chat-form {
-  padding: 10px;
-}
-
+#chat-form { padding: 10px; }
 #chat-form input,
 #chat-form textarea {
   width: 100%;
@@ -215,7 +190,6 @@
   border: 1px solid #ddd;
   border-radius: 6px;
 }
-
 #chat-form button {
   width: 100%;
   padding: 10px;
@@ -236,6 +210,9 @@
     <a href="#home">Home</a>
     <a href="#categories">Categories</a>
     <a href="#products-section">Products</a>
+    <a href="wishlist.html" class="wishlist-nav">
+      ❤️ Wishlist (<span id="wishlist-count">0</span>)
+    </a>
     <a href="#store-reviews">Reviews</a>
     <a href="#contact">Contact</a>
   </nav>
@@ -277,7 +254,6 @@
 
 <!-- STORE RATINGS AND CUSTOMER REVIEWS -->
 <section id="store-reviews">
-
   <h2>⭐ Customer Reviews</h2>
 
   <div id="store-rating-summary">
@@ -290,20 +266,11 @@
   <p>Only customers with delivered orders can submit a review.</p>
 
   <form id="review-form">
+    <input type="text" id="review-order-id"
+      placeholder="Order ID" required>
 
-    <input
-      type="text"
-      id="review-order-id"
-      placeholder="Order ID"
-      required
-    >
-
-    <input
-      type="tel"
-      id="review-phone"
-      placeholder="Mobile Number"
-      required
-    >
+    <input type="tel" id="review-phone"
+      placeholder="Mobile Number" required>
 
     <label for="review-rating">Select Your Rating</label>
 
@@ -315,15 +282,10 @@
       <option value="1">★ - Poor</option>
     </select>
 
-    <textarea
-      id="review-text"
-      rows="4"
-      maxlength="1000"
-      placeholder="Write your experience..."
-    ></textarea>
+    <textarea id="review-text" rows="4" maxlength="1000"
+      placeholder="Write your experience..."></textarea>
 
     <button type="submit">Submit Review</button>
-
   </form>
 </section>
 
@@ -340,11 +302,9 @@
 </footer>
 
 <!-- CUSTOMER CHAT -->
-
 <button id="chat-open">💬 Chat with Us</button>
 
 <div id="chat-box">
-
   <div id="chat-head">
     <strong>Z.Shopping Mall Chat</strong>
     <button id="chat-close"
@@ -362,14 +322,12 @@
       placeholder="Write your message..." required></textarea>
     <button type="submit">Send Message</button>
   </form>
-
 </div>
 
 <script>
 // STORE REVIEWS SYSTEM
 
 async function loadStoreReviews() {
-
   const summary = document.getElementById("store-rating-summary");
   const list = document.getElementById("reviews-list");
 
@@ -396,10 +354,7 @@ async function loadStoreReviews() {
     <p>${total} Customer Reviews</p>
   `;
 
-  // STAR BREAKDOWN
-
   for (let star = 5; star >= 1; star--) {
-
     const count = reviews.filter(item => item.rating === star).length;
     const percentage = total ? (count / total) * 100 : 0;
 
@@ -432,10 +387,7 @@ async function loadStoreReviews() {
     return;
   }
 
-  // SHOW CUSTOMER REVIEWS
-
   reviews.forEach(item => {
-
     const card = document.createElement("div");
     card.className = "review-card";
 
@@ -456,36 +408,25 @@ async function loadStoreReviews() {
 
     card.append(name, stars, review, date);
     list.appendChild(card);
-
   });
 }
-
 
 // SUBMIT CUSTOMER REVIEW
 
 document.getElementById("review-form").addEventListener("submit", async (e) => {
-
   e.preventDefault();
 
   const button = e.target.querySelector("button");
 
-  const orderId =
-    document.getElementById("review-order-id").value.trim();
-
-  const phone =
-    document.getElementById("review-phone").value.trim();
-
-  const rating =
-    Number(document.getElementById("review-rating").value);
-
-  const review =
-    document.getElementById("review-text").value.trim();
+  const orderId = document.getElementById("review-order-id").value.trim();
+  const phone = document.getElementById("review-phone").value.trim();
+  const rating = Number(document.getElementById("review-rating").value);
+  const review = document.getElementById("review-text").value.trim();
 
   button.disabled = true;
   button.textContent = "Submitting...";
 
   try {
-
     const { data, error } = await supabaseClient.rpc(
       "submit_store_review",
       {
@@ -497,7 +438,6 @@ document.getElementById("review-form").addEventListener("submit", async (e) => {
     );
 
     if (error) {
-
       console.error("Review submission error:", error);
 
       if (error.code === "23505") {
@@ -505,27 +445,20 @@ document.getElementById("review-form").addEventListener("submit", async (e) => {
       } else {
         alert("Review submit nahi hua. Confirm karein ke order delivered hai aur Order ID aur mobile number sahi hain.");
       }
-
       return;
     }
 
     alert("Thank you! Your review has been submitted successfully.");
-
     e.target.reset();
-
     await loadStoreReviews();
 
   } finally {
-
     button.disabled = false;
     button.textContent = "Submit Review";
-
   }
-
 });
 
-
-// CUSTOMER CHAT WITH PRIVATE CHAT KEY
+// CUSTOMER CHAT
 
 const chatBox = document.getElementById("chat-box");
 const chatMessages = document.getElementById("chat-messages");
@@ -543,7 +476,6 @@ function cleanPhone(phone) {
 }
 
 function getChatKey(phone) {
-
   const storageKey = "zshopping_chat_" + phone;
   let key = localStorage.getItem(storageKey);
 
@@ -565,7 +497,6 @@ document.getElementById("chat-close").onclick = () => {
 };
 
 async function loadChat() {
-
   const phone = cleanPhone(chatPhone.value);
 
   if (!phone || phone.length < 10 || loadingChat) return;
@@ -573,7 +504,6 @@ async function loadChat() {
   loadingChat = true;
 
   try {
-
     chatKey = getChatKey(phone);
 
     const { data, error } = await supabaseClient.rpc(
@@ -592,15 +522,12 @@ async function loadChat() {
     chatMessages.innerHTML = "";
 
     if (!data || data.length === 0) {
-
       chatMessages.innerHTML =
         '<p style="text-align:center;color:#777;">No messages yet.</p>';
-
       return;
     }
 
     data.forEach(message => {
-
       const div = document.createElement("div");
 
       div.className = "chat-msg " +
@@ -611,15 +538,12 @@ async function loadChat() {
         message.message;
 
       chatMessages.appendChild(div);
-
     });
 
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
   } finally {
-
     loadingChat = false;
-
   }
 }
 
@@ -627,7 +551,6 @@ chatPhone.addEventListener("change", loadChat);
 chatPhone.addEventListener("blur", loadChat);
 
 chatForm.addEventListener("submit", async (e) => {
-
   e.preventDefault();
 
   const name = chatName.value.trim();
@@ -635,21 +558,17 @@ chatForm.addEventListener("submit", async (e) => {
   const message = chatText.value.trim();
 
   if (!name || phone.length < 10 || !message) {
-
     alert("Please enter your name, valid mobile number and message.");
     return;
-
   }
 
   chatKey = getChatKey(phone);
 
   const sendButton = chatForm.querySelector("button");
-
   sendButton.disabled = true;
   sendButton.textContent = "Sending...";
 
   try {
-
     const { data, error } = await supabaseClient.rpc(
       "send_customer_chat",
       {
@@ -661,10 +580,8 @@ chatForm.addEventListener("submit", async (e) => {
     );
 
     if (error || data !== true) {
-
       alert("Message could not be sent. Please try again.");
       console.error(error);
-
       return;
     }
 
@@ -672,37 +589,25 @@ chatForm.addEventListener("submit", async (e) => {
     await loadChat();
 
   } finally {
-
     sendButton.disabled = false;
     sendButton.textContent = "Send Message";
-
   }
-
 });
 
 chatPhone.addEventListener("input", () => {
-
   clearTimeout(chatTimer);
   chatTimer = setTimeout(loadChat, 800);
-
 });
 
 setInterval(() => {
-
   if (chatBox.style.display === "block") {
     loadChat();
   }
-
 }, 5000);
 
-
-// LOAD REVIEWS WHEN PAGE OPENS
-
 loadStoreReviews();
-
 </script>
 
 <script src="script.js"></script>
-
 </body>
 </html>
