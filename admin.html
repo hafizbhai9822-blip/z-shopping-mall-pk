@@ -16,6 +16,8 @@ input, textarea, select { width:100%; padding:12px; margin:8px 0; box-sizing:bor
 button { background:#14213d; color:white; padding:12px; border:0; border-radius:5px; cursor:pointer; margin:5px; }
 button:disabled { opacity:.6; cursor:not-allowed; }
 .delete { background:#c62828; }
+.edit { background:#198754; }
+.cancel { background:#777; }
 .item { border-bottom:1px solid #ddd; padding:15px; }
 .order-products { background:#f5f7fa; padding:12px; border-radius:8px; margin:10px 0; }
 .order-product { padding:8px 0; border-bottom:1px solid #ddd; }
@@ -64,8 +66,8 @@ button:disabled { opacity:.6; cursor:not-allowed; }
 </div>
 </div>
 
-<div class="box">
-<h2>Add Product</h2>
+<div class="box" id="productFormBox">
+<h2 id="productFormHeading">Add Product</h2>
 
 <input id="pname" placeholder="Product Name">
 <textarea id="pdesc" placeholder="Product Description"></textarea>
@@ -98,6 +100,8 @@ button:disabled { opacity:.6; cursor:not-allowed; }
 </select>
 
 <button id="addProductButton" onclick="addProduct()">Add Product</button>
+<button id="cancelEditButton" class="cancel" onclick="cancelEdit()" style="display:none;">Cancel Edit</button>
+
 <p id="productMessage"></p>
 </div>
 
@@ -118,6 +122,7 @@ let activeChatPhone = "";
 let activeChatName = "";
 let activeChatKey = "";
 let chatConversations = [];
+let editingProductId = null;
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -175,7 +180,9 @@ document.getElementById("pimageFiles").addEventListener("change", function() {
   preview.innerHTML = "";
 
   if (!files.length) {
-    message.innerText = "Select up to 10 images. Maximum 5 MB each.";
+    message.innerText = editingProductId
+      ? "Leave media empty to keep existing images and video."
+      : "Select up to 10 images. Maximum 5 MB each.";
     return;
   }
 
@@ -210,7 +217,9 @@ document.getElementById("pvideoFile").addEventListener("change", function() {
   const message = document.getElementById("videoMessage");
 
   if (!file) {
-    message.innerText = "Select one video. Maximum 20 MB.";
+    message.innerText = editingProductId
+      ? "Leave video empty to keep existing video."
+      : "Select one video. Maximum 20 MB.";
     return;
   }
 
@@ -467,20 +476,20 @@ async function uploadProductMedia(file) {
   return data.publicUrl;
 }
 
-// ADD PRODUCT
+// ADD OR UPDATE PRODUCT
 async function addProduct() {
   const name = document.getElementById("pname").value.trim();
   const description = document.getElementById("pdesc").value.trim();
 
   const originalPrice = Number(document.getElementById("pprice").value);
   const discount = Number(document.getElementById("pdiscount").value);
-
   const salePrice = calculateSalePrice(originalPrice, discount);
 
   const stock = Number(document.getElementById("pstock").value);
   const files = Array.from(document.getElementById("pimageFiles").files);
   const videoFile = document.getElementById("pvideoFile").files[0];
   const category = document.getElementById("pcategory").value;
+
   const message = document.getElementById("productMessage");
   const button = document.getElementById("addProductButton");
 
@@ -495,7 +504,7 @@ async function addProduct() {
     return;
   }
 
-  if (!files.length) {
+  if (!editingProductId && !files.length) {
     message.innerText = "Please choose at least one product image.";
     return;
   }
@@ -521,28 +530,42 @@ async function addProduct() {
   button.disabled = true;
 
   try {
-    const media = [];
+    let media = [];
 
-    message.innerText = "Uploading images...";
+    // Existing product media is retained when editing without new uploads
+    if (editingProductId) {
+      const { data: oldProduct, error: fetchError } = await supabaseClient
+        .from("products")
+        .select("media_urls,image_url")
+        .eq("id", editingProductId)
+        .single();
 
-    for (const file of files) {
-      const url = await uploadProductMedia(file);
-      media.push({
-        type: "image",
-        url
-      });
+      if (fetchError) throw fetchError;
+
+      media = oldProduct.media_urls || [];
+
+      if (!media.length && oldProduct.image_url) {
+        media = [{ type: "image", url: oldProduct.image_url }];
+      }
     }
 
-    if (videoFile) {
-      message.innerText = "Uploading video...";
-      const videoUrl = await uploadProductMedia(videoFile);
-      media.push({
-        type: "video",
-        url: videoUrl
-      });
-    }
+    // Replace existing media if new images/video are selected
+    if (files.length || videoFile) {
+      media = [];
 
-    message.innerText = "Saving product...";
+      message.innerText = "Uploading images...";
+
+      for (const file of files) {
+        const url = await uploadProductMedia(file);
+        media.push({ type: "image", url });
+      }
+
+      if (videoFile) {
+        message.innerText = "Uploading video...";
+        const videoUrl = await uploadProductMedia(videoFile);
+        media.push({ type: "video", url: videoUrl });
+      }
+    }
 
     const productData = {
       name,
@@ -551,35 +574,42 @@ async function addProduct() {
       original_price: discount > 0 ? originalPrice : null,
       discount_percent: discount,
       stock,
-      image_url: media[0].url,
-      media_urls: media,
-      category_id: category ? Number(category) : null,
-      is_active: true
+      category_id: category ? Number(category) : null
     };
 
-    const { error } = await supabaseClient
-      .from("products")
-      .insert(productData);
+    if (media.length) {
+      productData.image_url =
+        media.find(m => m.type === "image")?.url || media[0].url;
+      productData.media_urls = media;
+    }
 
-    if (error) throw error;
+    message.innerText = "Saving product...";
 
-    message.innerText = "Product and media added successfully!";
+    let result;
 
-    [
-      "pname", "pdesc", "pprice", "pdiscount",
-      "pstock", "pimageFiles", "pvideoFile", "pcategory"
-    ].forEach(id => {
-      document.getElementById(id).value = "";
-    });
+    if (editingProductId) {
+      result = await supabaseClient
+        .from("products")
+        .update(productData)
+        .eq("id", editingProductId);
+    } else {
+      productData.image_url =
+        media.find(m => m.type === "image")?.url || media[0].url;
+      productData.media_urls = media;
+      productData.is_active = true;
 
-    document.getElementById("pdiscount").value = "0";
-    document.getElementById("imagePreview").innerHTML = "";
-    document.getElementById("imageMessage").innerText =
-      "Select up to 10 images. Maximum 5 MB each.";
-    document.getElementById("videoMessage").innerText =
-      "Select one video. Maximum 20 MB.";
+      result = await supabaseClient
+        .from("products")
+        .insert(productData);
+    }
 
-    updateSalePreview();
+    if (result.error) throw result.error;
+
+    message.innerText = editingProductId
+      ? "Product updated successfully!"
+      : "Product and media added successfully!";
+
+    cancelEdit();
     await loadProducts();
 
   } catch (error) {
@@ -588,6 +618,82 @@ async function addProduct() {
   } finally {
     button.disabled = false;
   }
+}
+
+// EDIT PRODUCT
+async function editProduct(id) {
+  const { data: p, error } = await supabaseClient
+    .from("products")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  editingProductId = id;
+
+  document.getElementById("pname").value = p.name || "";
+  document.getElementById("pdesc").value = p.description || "";
+
+  document.getElementById("pprice").value =
+    p.original_price !== null && p.original_price !== undefined
+      ? p.original_price
+      : p.price;
+
+  document.getElementById("pdiscount").value = p.discount_percent || 0;
+  document.getElementById("pstock").value = p.stock || 0;
+  document.getElementById("pcategory").value = p.category_id || "";
+
+  document.getElementById("pimageFiles").value = "";
+  document.getElementById("pvideoFile").value = "";
+
+  document.getElementById("imagePreview").innerHTML = "";
+  document.getElementById("imageMessage").innerText =
+    "Leave media empty to keep existing images and video.";
+
+  document.getElementById("videoMessage").innerText =
+    "Leave video empty to keep existing video.";
+
+  document.getElementById("productFormHeading").innerText = "Edit Product";
+  document.getElementById("addProductButton").innerText = "Update Product";
+  document.getElementById("cancelEditButton").style.display = "inline-block";
+  document.getElementById("productMessage").innerText = "";
+
+  updateSalePreview();
+
+  document.getElementById("productFormBox").scrollIntoView({
+    behavior: "smooth"
+  });
+}
+
+// CANCEL EDIT
+function cancelEdit() {
+  editingProductId = null;
+
+  [
+    "pname", "pdesc", "pprice", "pdiscount",
+    "pstock", "pimageFiles", "pvideoFile", "pcategory"
+  ].forEach(id => {
+    document.getElementById(id).value = "";
+  });
+
+  document.getElementById("pdiscount").value = "0";
+
+  document.getElementById("imagePreview").innerHTML = "";
+  document.getElementById("imageMessage").innerText =
+    "Select up to 10 images. Maximum 5 MB each.";
+
+  document.getElementById("videoMessage").innerText =
+    "Select one video. Maximum 20 MB.";
+
+  document.getElementById("productFormHeading").innerText = "Add Product";
+  document.getElementById("addProductButton").innerText = "Add Product";
+  document.getElementById("cancelEditButton").style.display = "none";
+
+  updateSalePreview();
 }
 
 // LOAD PRODUCTS
@@ -629,6 +735,8 @@ async function loadProducts() {
         <p>Stock: ${p.stock}</p>
         <p>Media files: ${(p.media_urls || []).length}</p>
         <p>Category: ${escapeHTML(p.categories?.name || "None")}</p>
+
+        <button class="edit" onclick="editProduct(${JSON.stringify(p.id)})">Edit Product</button>
         <button class="delete" onclick="deleteProduct(${JSON.stringify(p.id)})">Delete</button>
       </div>
     `;
