@@ -40,39 +40,11 @@
 .checkbox-row input{width:auto}
 .checkbox-row label{display:inline;margin:0}
 #address-status{font-size:13px;margin-top:7px;color:#087f5b}
-
-/* Automatic delivery and return information */
-.product-policies{
-  margin:20px 0;
-  border:1px solid #e1e8e4;
-  border-radius:10px;
-  overflow:hidden;
-  background:#f9fcfa;
-}
-.policy-row{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:15px;
-  border-bottom:1px solid #e5e5e5;
-}
-.policy-row:last-child{border-bottom:none}
-.policy-icon{
-  font-size:23px;
-  width:35px;
-  text-align:center;
-}
-.policy-text strong{
-  display:block;
-  color:#087f5b;
-  margin-bottom:3px;
-}
-.policy-text small{color:#666;font-size:13px}
-
-@media(max-width:650px){
-  .detail-card{grid-template-columns:1fr}
-  .form-grid{grid-template-columns:1fr;gap:0}
-}
+.delivery-policies{background:#fffaf0;border:1px solid #f0dfb8;border-radius:10px;padding:15px;margin-top:18px;line-height:2}
+.delivery-policies p{margin:3px 0}
+#delivery-status{font-size:13px;margin-top:8px;color:#087f5b}
+.total-line{font-size:19px;font-weight:bold;color:#087f5b;border-top:1px solid #d5e9dd;padding-top:10px!important}
+@media(max-width:650px){.detail-card{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr;gap:0}}
 </style>
 </head>
 
@@ -148,47 +120,20 @@ async function loadProductDetail(){
         <div id="main-media" class="main-media"></div>
         <div id="media-gallery" class="media-gallery"></div>
       </div>
-
       <div class="detail-info">
         <h1>${escapeHTML(product.name)}</h1>
-
         <div class="detail-price">${priceHTML}</div>
-
         <p><strong>Availability:</strong>
           ${Number(product.stock)>0?"In Stock":"Out of Stock"}
         </p>
-
-        <!-- Automatically displayed on every product -->
-        <div class="product-policies">
-
-          <div class="policy-row">
-            <div class="policy-icon">🚚</div>
-            <div class="policy-text">
-              <strong>Delivery in 3–5 days</strong>
-              <small>Expected delivery time</small>
-            </div>
-          </div>
-
-          <div class="policy-row">
-            <div class="policy-icon">↩️</div>
-            <div class="policy-text">
-              <strong>Return allowed within 3 days</strong>
-              <small>3-day return policy</small>
-            </div>
-          </div>
-
-          <div class="policy-row">
-            <div class="policy-icon">💳</div>
-            <div class="policy-text">
-              <strong>Free Delivery on Advance Payment</strong>
-              <small>Pay in advance and get free delivery</small>
-            </div>
-          </div>
-
-        </div>
-
         <h3>Product Details</h3>
         <div class="detail-description">${escapeHTML(product.description||"No description available.")}</div>
+
+        <div class="delivery-policies">
+          <p>↩️ <strong>Return:</strong> Allowed within 3 days</p>
+          <p>🚚 <strong>Delivery:</strong> 3–5 days</p>
+          <p>🎁 <strong>Free Delivery:</strong> On advance payment</p>
+        </div>
       </div>
     </article>
 
@@ -204,7 +149,6 @@ async function loadProductDetail(){
             <label for="customer-name">Full Name *</label>
             <input id="customer-name" required maxlength="100" placeholder="Your full name">
           </div>
-
           <div>
             <label for="customer-phone">Mobile Number *</label>
             <input id="customer-phone" type="tel" required maxlength="20" placeholder="03XXXXXXXXX">
@@ -222,7 +166,6 @@ async function loadProductDetail(){
             <label for="customer-city">City *</label>
             <input id="customer-city" required maxlength="80" placeholder="Enter your city">
           </div>
-
           <div>
             <label for="customer-area">Sector / Block / Area *</label>
             <input id="customer-area" required maxlength="120" placeholder="Enter your area">
@@ -252,14 +195,6 @@ async function loadProductDetail(){
         <input type="number" id="order-quantity" value="1" min="1"
           max="${Math.max(0,Number(product.stock))}" required>
 
-        <div class="order-summary">
-          <p><strong>Product:</strong> ${escapeHTML(product.name)}</p>
-          <p><strong>Unit Price:</strong> Rs. ${money(price)}</p>
-          <p><strong>Quantity:</strong> <span id="summary-quantity">1</span></p>
-          <p><strong>Total:</strong> Rs. <span id="summary-total">${money(price)}</span></p>
-          <p style="color:#087f5b"><strong>Advance Payment: Free Delivery</strong></p>
-        </div>
-
         <h3>Payment Method</h3>
         <label for="payment-method">Select Payment Method *</label>
         <select id="payment-method" required>
@@ -274,7 +209,16 @@ async function loadProductDetail(){
           <p id="payment-account"></p>
           <p><strong>Account Title:</strong> Muhammad Zubair</p>
           <p>ادائیگی کرنے کے بعد رسید محفوظ رکھیں۔</p>
-          <p style="color:#087f5b"><strong>Advance payment پر Free Delivery ہوگی۔</strong></p>
+        </div>
+
+        <div class="order-summary">
+          <p><strong>Product:</strong> ${escapeHTML(product.name)}</p>
+          <p><strong>Unit Price:</strong> Rs. ${money(price)}</p>
+          <p><strong>Quantity:</strong> <span id="summary-quantity">1</span></p>
+          <p><strong>Product Total:</strong> Rs. <span id="summary-product-total">${money(price)}</span></p>
+          <p><strong>Delivery Charges:</strong> <span id="summary-delivery">شہر درج کریں</span></p>
+          <p class="total-line"><strong>Grand Total:</strong> Rs. <span id="summary-total">${money(price)}</span></p>
+          <div id="delivery-status">COD کے لیے شہر درج کریں۔ ایڈوانس ادائیگی پر ڈیلیوری مفت ہے۔</div>
         </div>
 
         <button class="place-order-btn" id="place-order-btn" type="submit"
@@ -326,21 +270,90 @@ async function loadProductDetail(){
 
   showMedia(0);
 
-  // Quantity summary
+  // Load city delivery charges from Supabase
+  let cityCharges=[];
+  let cityChargesError=false;
+
+  const {data:chargesData,error:chargesError}=await supabaseClient
+    .from("city_delivery_charges")
+    .select("city,delivery_charge");
+
+  if(chargesError){
+    console.error("Delivery charges load error:",chargesError);
+    cityChargesError=true;
+  }else{
+    cityCharges=chargesData||[];
+  }
+
   const quantityInput=document.getElementById("order-quantity");
+  const cityInput=document.getElementById("customer-city");
+  const paymentMethod=document.getElementById("payment-method");
+  const deliveryStatus=document.getElementById("delivery-status");
+  const placeButton=document.getElementById("place-order-btn");
+
+  function getDeliveryCharge(){
+    if(paymentMethod.value!=="COD"){
+      return {fee:0,valid:true,label:"Free Delivery"};
+    }
+
+    if(cityChargesError){
+      return {fee:0,valid:false,label:"چارجز لوڈ نہیں ہو سکے"};
+    }
+
+    const city=cityInput.value.trim().toLowerCase();
+
+    if(!city){
+      return {fee:0,valid:false,label:"شہر درج کریں"};
+    }
+
+    const match=cityCharges.find(item=>
+      String(item.city).trim().toLowerCase()===city
+    );
+
+    if(!match){
+      return {fee:0,valid:false,label:"اس شہر کے چارجز دستیاب نہیں"};
+    }
+
+    return {
+      fee:Number(match.delivery_charge||0),
+      valid:true,
+      label:"Rs. "+money(match.delivery_charge)
+    };
+  }
 
   function updateSummary(){
     let quantity=Math.max(1,Number(quantityInput.value)||1);
     quantity=Math.min(quantity,Number(product.stock));
     quantityInput.value=quantity;
+
+    const productTotal=price*quantity;
+    const delivery=getDeliveryCharge();
+    const grandTotal=productTotal+delivery.fee;
+
     document.getElementById("summary-quantity").textContent=quantity;
-    document.getElementById("summary-total").textContent=money(price*quantity);
+    document.getElementById("summary-product-total").textContent=money(productTotal);
+    document.getElementById("summary-delivery").textContent=delivery.label;
+    document.getElementById("summary-total").textContent=money(grandTotal);
+
+    if(paymentMethod.value!=="COD"){
+      deliveryStatus.textContent="ایڈوانس ادائیگی پر ڈیلیوری مفت ہے۔";
+      deliveryStatus.style.color="#087f5b";
+    }else if(delivery.valid){
+      deliveryStatus.textContent="آپ کے شہر کے ڈیلیوری چارجز شامل کر دیے گئے ہیں۔";
+      deliveryStatus.style.color="#087f5b";
+    }else{
+      deliveryStatus.textContent=delivery.label+"۔ براہ کرم درست شہر درج کریں یا دکان سے رابطہ کریں۔";
+      deliveryStatus.style.color="#c0392b";
+    }
+
+    return {productTotal,delivery,grandTotal};
   }
 
   quantityInput.addEventListener("input",updateSummary);
+  cityInput.addEventListener("input",updateSummary);
+  cityInput.addEventListener("change",updateSummary);
 
   // Payment details
-  const paymentMethod=document.getElementById("payment-method");
   const paymentDetails=document.getElementById("payment-details");
 
   function showPaymentDetails(){
@@ -354,12 +367,13 @@ async function loadProductDetail(){
 
     if(!details){
       paymentDetails.style.display="none";
-      return;
+    }else{
+      document.getElementById("payment-title").textContent=details[0];
+      document.getElementById("payment-account").textContent=details[1];
+      paymentDetails.style.display="block";
     }
 
-    document.getElementById("payment-title").textContent=details[0];
-    document.getElementById("payment-account").textContent=details[1];
-    paymentDetails.style.display="block";
+    updateSummary();
   }
 
   paymentMethod.addEventListener("change",showPaymentDetails);
@@ -400,13 +414,14 @@ async function loadProductDetail(){
 
         document.getElementById("customer-name").value=a.customer_name||"";
         document.getElementById("alternate-phone").value=a.alternate_phone||"";
-        document.getElementById("customer-city").value=a.city||"";
+        cityInput.value=a.city||"";
         document.getElementById("customer-area").value=a.area||"";
         document.getElementById("customer-address").value=a.address||"";
         document.getElementById("nearby-place").value=a.nearby_place||"";
         document.getElementById("address-type").value=a.address_type||"Home";
         document.getElementById("default-address").checked=true;
 
+        updateSummary();
         addressStatus.textContent="آپ کا محفوظ شدہ پتہ مل گیا ہے۔";
       }else{
         addressStatus.textContent="اس نمبر پر کوئی محفوظ پتہ نہیں ملا۔ نیا پتہ درج کریں۔";
@@ -429,11 +444,11 @@ async function loadProductDetail(){
   document.getElementById("direct-order-form").addEventListener("submit",async event=>{
     event.preventDefault();
 
-    const button=document.getElementById("place-order-btn");
+    const button=placeButton;
     const name=document.getElementById("customer-name").value.trim();
     const phone=cleanPhone(phoneInput.value);
     const alternatePhone=cleanPhone(document.getElementById("alternate-phone").value);
-    const city=document.getElementById("customer-city").value.trim();
+    const city=cityInput.value.trim();
     const area=document.getElementById("customer-area").value.trim();
     const address=document.getElementById("customer-address").value.trim();
     const nearby=document.getElementById("nearby-place").value.trim();
@@ -451,17 +466,23 @@ async function loadProductDetail(){
       return;
     }
 
+    const summary=updateSummary();
+
+    if(!summary.delivery.valid){
+      alert("اس شہر کے ڈیلیوری چارجز دستیاب نہیں۔ براہ کرم شہر کا نام درست درج کریں۔");
+      cityInput.focus();
+      return;
+    }
+
     const fullAddress=
       `Area: ${area}\nAddress: ${address}\nNearby Place: ${nearby}\nAddress Type: ${addressType}\nAlternate Phone: ${alternatePhone}`;
-
-    const total=price*quantity;
 
     const items=[{
       product_id:product.id,
       product_name:product.name,
       quantity:quantity,
       unit_price:price,
-      subtotal:total
+      subtotal:summary.productTotal
     }];
 
     button.disabled=true;
@@ -482,6 +503,17 @@ async function loadProductDetail(){
         alert("Order could not be saved: "+error.message);
         return;
       }
+
+      const orderData=Array.isArray(data)?data[0]:data;
+
+      if(!orderData){
+        alert("Order response was empty. Please contact the store.");
+        return;
+      }
+
+      const orderNumber=orderData.order_number;
+      const finalDelivery=Number(orderData.delivery_charge??summary.delivery.fee);
+      const finalTotal=Number(orderData.total??(summary.productTotal+finalDelivery));
 
       // Save default address in Supabase after successful order
       if(document.getElementById("default-address").checked){
@@ -504,8 +536,6 @@ async function loadProductDetail(){
         }
       }
 
-      const orderNumber=data.order_number;
-
       let message=`New Order - Z.Shopping Mall.pk\n`;
       message+=`Order Number: ${orderNumber}\n`;
       message+=`Customer: ${name}\nPhone: ${phone}\n`;
@@ -517,11 +547,12 @@ async function loadProductDetail(){
       message+=`Product: ${product.name}\n`;
       message+=`Quantity: ${quantity}\n`;
       message+=`Unit Price: Rs. ${price}\n`;
-      message+=`Total: Rs. ${total}\n`;
+      message+=`Product Total: Rs. ${summary.productTotal}\n`;
+      message+=`Delivery Charges: Rs. ${finalDelivery}\n`;
+      message+=`Grand Total: Rs. ${finalTotal}\n`;
 
       if(method!=="COD"){
-        message+="Payment Status: Awaiting payment verification\n";
-        message+="Delivery: Free (Advance Payment)\n";
+        message+="Payment Status: Awaiting payment verification";
       }
 
       const whatsappLink=`https://wa.me/923026790033?text=${encodeURIComponent(message)}`;
@@ -541,6 +572,8 @@ async function loadProductDetail(){
       }
     }
   });
+
+  updateSummary();
 }
 
 loadProductDetail();
