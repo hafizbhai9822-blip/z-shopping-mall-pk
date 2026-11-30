@@ -44,6 +44,12 @@
 .delivery-policies p{margin:3px 0}
 #delivery-status{font-size:13px;margin-top:8px;color:#087f5b}
 .total-line{font-size:19px;font-weight:bold;color:#087f5b;border-top:1px solid #d5e9dd;padding-top:10px!important}
+.coupon-box{background:#f5f9ff;border:1px solid #cbdcf5;border-radius:8px;padding:15px;margin-top:20px}
+.coupon-row{display:flex;gap:8px}
+.coupon-row input{flex:1;min-width:0}
+.coupon-row button{padding:12px 18px;background:#087f5b;color:white;border:0;border-radius:7px;cursor:pointer;font-weight:bold}
+.coupon-row button:disabled{background:gray;cursor:not-allowed}
+#coupon-message{font-size:14px;margin-bottom:0}
 @media(max-width:650px){.detail-card{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr;gap:0}}
 </style>
 </head>
@@ -214,12 +220,24 @@ async function loadProductDetail(){
           <p>ادائیگی کرنے کے بعد رسید محفوظ رکھیں۔</p>
         </div>
 
+        <div class="coupon-box">
+          <h3 style="margin-top:0">🎁 Have a Coupon?</h3>
+          <label for="coupon-code">Enter Coupon Code</label>
+          <div class="coupon-row">
+            <input id="coupon-code" type="text" maxlength="50"
+              placeholder="Enter coupon code">
+            <button type="button" id="apply-coupon">Apply</button>
+          </div>
+          <p id="coupon-message"></p>
+        </div>
+
         <div class="order-summary">
           <p><strong>Product:</strong> ${escapeHTML(product.name)}</p>
           <p><strong>Unit Price:</strong> Rs. ${money(price)}</p>
           <p><strong>Quantity:</strong> <span id="summary-quantity">1</span></p>
           <p><strong>Product Total:</strong> Rs. <span id="summary-product-total">${money(price)}</span></p>
           <p><strong>Delivery Charges:</strong> Rs. <span id="summary-delivery">${COD_DELIVERY_CHARGE}</span></p>
+          <p><strong>Coupon Discount:</strong> Rs. <span id="summary-discount">0</span></p>
           <p class="total-line"><strong>Grand Total:</strong> Rs. <span id="summary-total">${money(price+COD_DELIVERY_CHARGE)}</span></p>
           <div id="delivery-status">COD پر Rs. 250 ڈیلیوری چارجز ہوں گے۔ ایڈوانس ادائیگی پر ڈیلیوری مفت ہے۔</div>
         </div>
@@ -273,12 +291,17 @@ async function loadProductDetail(){
 
   showMedia(0);
 
-  // Fixed delivery charges: COD Rs. 250, advance payment free
+  // Order and delivery settings
   const quantityInput=document.getElementById("order-quantity");
   const cityInput=document.getElementById("customer-city");
   const paymentMethod=document.getElementById("payment-method");
   const deliveryStatus=document.getElementById("delivery-status");
   const placeButton=document.getElementById("place-order-btn");
+
+  // Coupon settings
+  let appliedCoupon="";
+  let couponDiscount=0;
+  let couponRequestNumber=0;
 
   function getDeliveryCharge(){
     return paymentMethod.value==="COD" ? COD_DELIVERY_CHARGE : 0;
@@ -291,11 +314,15 @@ async function loadProductDetail(){
 
     const productTotal=price*quantity;
     const deliveryFee=getDeliveryCharge();
-    const grandTotal=productTotal+deliveryFee;
+
+    couponDiscount=Math.min(couponDiscount,productTotal);
+
+    const grandTotal=Math.max(0,productTotal+deliveryFee-couponDiscount);
 
     document.getElementById("summary-quantity").textContent=quantity;
     document.getElementById("summary-product-total").textContent=money(productTotal);
     document.getElementById("summary-delivery").textContent=money(deliveryFee);
+    document.getElementById("summary-discount").textContent=money(couponDiscount);
     document.getElementById("summary-total").textContent=money(grandTotal);
 
     if(paymentMethod.value==="COD"){
@@ -309,7 +336,90 @@ async function loadProductDetail(){
     return {productTotal,deliveryFee,grandTotal};
   }
 
-  quantityInput.addEventListener("input",updateSummary);
+  // Validate coupon with Supabase
+  async function applyCoupon(){
+    const code=document.getElementById("coupon-code").value.trim().toUpperCase();
+    const message=document.getElementById("coupon-message");
+    const button=document.getElementById("apply-coupon");
+    const requestNumber=++couponRequestNumber;
+
+    if(!code){
+      appliedCoupon="";
+      couponDiscount=0;
+      message.textContent="Please enter a coupon code.";
+      message.style.color="red";
+      updateSummary();
+      return;
+    }
+
+    button.disabled=true;
+    button.textContent="Checking...";
+    message.textContent="Checking coupon...";
+    message.style.color="#555";
+
+    try{
+      const quantity=Math.max(1,Number(quantityInput.value)||1);
+      const productTotal=price*quantity;
+
+      const {data,error}=await supabaseClient.rpc("validate_coupon",{
+        p_code:code,
+        p_product_total:productTotal
+      });
+
+      if(requestNumber!==couponRequestNumber)return;
+
+      if(error)throw error;
+
+      if(!data||!data.valid){
+        appliedCoupon="";
+        couponDiscount=0;
+        message.textContent=data?.message||"Invalid or expired coupon.";
+        message.style.color="red";
+      }else{
+        appliedCoupon=code;
+        couponDiscount=Math.min(Number(data.discount_amount||0),productTotal);
+
+        message.textContent="Coupon applied successfully! You saved Rs. "+money(couponDiscount);
+        message.style.color="#087f5b";
+      }
+
+      updateSummary();
+
+    }catch(err){
+      console.error("Coupon validation error:",err);
+
+      if(requestNumber===couponRequestNumber){
+        appliedCoupon="";
+        couponDiscount=0;
+        message.textContent="Coupon check failed: "+(err.message||"Please try again.");
+        message.style.color="red";
+        updateSummary();
+      }
+    }finally{
+      if(requestNumber===couponRequestNumber){
+        button.disabled=false;
+        button.textContent="Apply";
+      }
+    }
+  }
+
+  document.getElementById("apply-coupon").addEventListener("click",applyCoupon);
+
+  document.getElementById("coupon-code").addEventListener("input",()=>{
+    appliedCoupon="";
+    couponDiscount=0;
+    document.getElementById("coupon-message").textContent="Apply your coupon code.";
+    document.getElementById("coupon-message").style.color="#555";
+    updateSummary();
+  });
+
+  quantityInput.addEventListener("input",()=>{
+    updateSummary();
+
+    if(appliedCoupon){
+      applyCoupon();
+    }
+  });
 
   // Payment details
   const paymentDetails=document.getElementById("payment-details");
@@ -447,7 +557,8 @@ async function loadProductDetail(){
         p_city:city,
         p_address:fullAddress,
         p_items:items,
-        p_payment_method:method
+        p_payment_method:method,
+        p_coupon_code:appliedCoupon||null
       });
 
       if(error){
@@ -465,9 +576,10 @@ async function loadProductDetail(){
 
       const orderNumber=orderData.order_number;
 
-      // Use the delivery fee calculated by the updated database function.
+      // Use the delivery fee and total calculated by the database.
       const finalDelivery=Number(orderData.delivery_charge??summary.deliveryFee);
-      const finalTotal=Number(orderData.total??(summary.productTotal+finalDelivery));
+      const finalDiscount=Number(orderData.discount_amount??couponDiscount);
+      const finalTotal=Number(orderData.total??(summary.productTotal+finalDelivery-finalDiscount));
 
       // Save default address in Supabase after successful order
       if(document.getElementById("default-address").checked){
@@ -502,6 +614,8 @@ async function loadProductDetail(){
       message+=`Quantity: ${quantity}\n`;
       message+=`Unit Price: Rs. ${price}\n`;
       message+=`Product Total: Rs. ${summary.productTotal}\n`;
+      message+=`Coupon Code: ${appliedCoupon||"None"}\n`;
+      message+=`Coupon Discount: Rs. ${finalDiscount}\n`;
       message+=`Delivery Charges: Rs. ${finalDelivery}\n`;
       message+=`Grand Total: Rs. ${finalTotal}\n`;
 
