@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -27,6 +28,7 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .sale-preview del{color:#777;margin-right:10px}
 .sale-price{color:#198754;font-size:22px;font-weight:bold}
 .sale-badge{display:inline-block;background:#e53935;color:white;padding:5px 10px;border-radius:5px;font-weight:bold}
+.delivery-input{background:#f0fff5;border:1px solid #b7dfc5;border-radius:8px;padding:12px;margin:12px 0}
 </style>
 </head>
 <body>
@@ -85,23 +87,36 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <h2 id="productFormHeading">Add Product</h2>
 <input id="pname" placeholder="Product Name">
 <textarea id="pdesc" placeholder="Product Description"></textarea>
+
 <label><strong>Original Price (Rs.)</strong></label>
 <input id="pprice" type="number" min="0" step="0.01" placeholder="Original Price">
+
 <label><strong>Discount Percentage (%)</strong></label>
 <input id="pdiscount" type="number" min="0" max="99" step="0.01" value="0" placeholder="Discount %">
+
 <div class="sale-preview" id="salePreview">
 <strong>Price Preview:</strong>
 <p>Original Price: Rs. 0</p>
 <p>Sale Price: <span class="sale-price">Rs. 0</span></p>
 </div>
+
+<div class="delivery-input">
+<label><strong>🚚 Delivery Charges (Rs.)</strong></label>
+<input id="pdelivery" type="number" min="0" step="0.01" value="0" placeholder="Enter delivery charges">
+<small>یہ چارجز صرف Cash on Delivery پر لاگو ہوں گے۔ Advance Payment پر ڈیلیوری مفت ہوگی۔</small>
+</div>
+
 <input id="pstock" type="number" min="0" placeholder="Stock Quantity">
+
 <label><strong>Choose Product Images (Maximum 10)</strong></label>
 <input id="pimageFiles" type="file" accept="image/*" multiple>
 <div id="imagePreview"></div>
 <p id="imageMessage">Select up to 10 images. Maximum 5 MB each.</p>
+
 <label><strong>Choose Product Video (Optional)</strong></label>
 <input id="pvideoFile" type="file" accept="video/*">
 <p id="videoMessage">Select one video. Maximum 20 MB.</p>
+
 <select id="pcategory"><option value="">Select Category</option></select>
 <button id="addProductButton" onclick="addProduct()">Add Product</button>
 <button id="cancelEditButton" class="cancel" onclick="cancelEdit()" style="display:none">Cancel Edit</button>
@@ -140,11 +155,14 @@ function updateSalePreview(){
 const original=Number(document.getElementById("pprice").value)||0;
 const discount=Number(document.getElementById("pdiscount").value)||0;
 const preview=document.getElementById("salePreview");
+
 if(discount<0||discount>99){
 preview.innerHTML="<strong style='color:red'>Discount must be between 0 and 99%.</strong>";
 return;
 }
+
 const sale=calculateSalePrice(original,discount);
+
 if(discount>0){
 preview.innerHTML=`
 <strong>Price Preview:</strong>
@@ -168,15 +186,18 @@ const files=Array.from(this.files);
 const preview=document.getElementById("imagePreview");
 const message=document.getElementById("imageMessage");
 preview.innerHTML="";
+
 if(!files.length){
 message.innerText=editingProductId?"Leave media empty to keep existing images and video.":"Select up to 10 images. Maximum 5 MB each.";
 return;
 }
+
 if(files.length>10){
 this.value="";
 message.innerText="You can select maximum 10 images.";
 return;
 }
+
 for(const file of files){
 if(!file.type.startsWith("image/")||file.size>5*1024*1024){
 this.value="";
@@ -185,27 +206,32 @@ message.innerText="Each image must be valid and smaller than 5 MB.";
 return;
 }
 }
+
 files.forEach(file=>{
 const img=document.createElement("img");
 img.src=URL.createObjectURL(file);
 img.className="preview-img";
 preview.appendChild(img);
 });
+
 message.innerText=files.length+" image(s) selected.";
 });
 
 document.getElementById("pvideoFile").addEventListener("change",function(){
 const file=this.files[0];
 const message=document.getElementById("videoMessage");
+
 if(!file){
 message.innerText=editingProductId?"Leave video empty to keep existing video.":"Select one video. Maximum 20 MB.";
 return;
 }
+
 if(!file.type.startsWith("video/")||file.size>20*1024*1024){
 this.value="";
 message.innerText="Video must be valid and smaller than 20 MB.";
 return;
 }
+
 message.innerText=file.name;
 });
 
@@ -215,24 +241,33 @@ const email=document.getElementById("email").value.trim();
 const password=document.getElementById("password").value;
 const message=document.getElementById("message");
 message.innerText="Checking...";
+
 try{
 const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+
 if(error){message.innerText=error.message;return;}
+
 const {data:admin,error:adminError}=await supabaseClient
 .from("admin_users").select("user_id").eq("user_id",data.user.id).maybeSingle();
+
 if(adminError||!admin){
 await supabaseClient.auth.signOut();
 message.innerText=adminError?adminError.message:"Admin permission not found.";
 return;
 }
+
 document.getElementById("loginBox").style.display="none";
 document.getElementById("dashboard").style.display="block";
+
 loadCategories();
 loadProducts();
 loadOrders();
 loadChats();
 loadCoupons();
-}catch(error){message.innerText=error.message;}
+
+}catch(error){
+message.innerText=error.message;
+}
 }
 
 async function logout(){
@@ -255,19 +290,23 @@ if(!/^[A-Z0-9_-]{3,30}$/.test(code)){
 message.innerText="Use 3-30 letters, numbers, - or _ for coupon code.";
 return;
 }
+
 if(!Number.isFinite(discountValue)||discountValue<=0||
 !Number.isFinite(minOrder)||minOrder<0){
 message.innerText="Enter valid discount and minimum order values.";
 return;
 }
+
 if(discountType==="percentage"&&discountValue>100){
 message.innerText="Percentage discount cannot exceed 100.";
 return;
 }
+
 if(discountType==="fixed"&&maxDiscountRaw){
 message.innerText="Maximum discount is only used for percentage coupons.";
 return;
 }
+
 const coupon={
 code,
 discount_type:discountType,
@@ -278,28 +317,40 @@ usage_limit:usageLimitRaw?Number(usageLimitRaw):null,
 expires_at:expiryRaw?new Date(expiryRaw).toISOString():null,
 is_active:true
 };
+
 if(coupon.max_discount!==null&&(!Number.isFinite(coupon.max_discount)||coupon.max_discount<0)){
 message.innerText="Enter a valid maximum discount.";
 return;
 }
+
 if(coupon.usage_limit!==null&&(!Number.isInteger(coupon.usage_limit)||coupon.usage_limit<1)){
 message.innerText="Usage limit must be a whole number greater than zero.";
 return;
 }
+
 message.innerText="Creating coupon...";
 const {error}=await supabaseClient.from("coupons").insert(coupon);
+
 if(error){message.innerText=error.message;return;}
+
 message.innerText="Coupon created successfully!";
-["couponCode","couponValue","couponMinOrder","couponMaxDiscount","couponUsageLimit","couponExpiry"].forEach(id=>document.getElementById(id).value="");
+
+["couponCode","couponValue","couponMinOrder","couponMaxDiscount","couponUsageLimit","couponExpiry"].forEach(id=>{
+document.getElementById(id).value="";
+});
+
 await loadCoupons();
 }
 
 async function loadCoupons(){
 const list=document.getElementById("couponList");
 list.innerText="Loading coupons...";
+
 const {data,error}=await supabaseClient.from("coupons").select("*").order("created_at",{ascending:false});
+
 if(error){list.innerText="Could not load coupons: "+error.message;return;}
 if(!data||!data.length){list.innerHTML="<p>No coupons created yet.</p>";return;}
+
 list.innerHTML=data.map(c=>`
 <div class="item">
 <h3>${escapeHTML(c.code)}</h3>
@@ -331,19 +382,36 @@ await loadCoupons();
 async function loadChats(){
 const list=document.getElementById("chatList");
 list.innerText="Loading chats...";
+
 const {data,error}=await supabaseClient.from("chats").select("*").order("created_at",{ascending:false});
+
 if(error){list.innerText="Chats could not load: "+error.message;return;}
 if(!data||data.length===0){list.innerHTML="<p>No messages yet.</p>";return;}
+
 const conversations={};
+
 data.forEach(msg=>{
 if(!msg.chat_key)return;
 const key=msg.chat_key;
+
 if(!conversations[key]){
-conversations[key]={key,phone:msg.phone,name:msg.customer_name,lastMessage:msg.message,date:msg.created_at};
+conversations[key]={
+key,
+phone:msg.phone,
+name:msg.customer_name,
+lastMessage:msg.message,
+date:msg.created_at
+};
 }
 });
+
 chatConversations=Object.values(conversations);
-if(!chatConversations.length){list.innerHTML="<p>No new chats yet.</p>";return;}
+
+if(!chatConversations.length){
+list.innerHTML="<p>No new chats yet.</p>";
+return;
+}
+
 list.innerHTML=chatConversations.map((c,index)=>`
 <div class="item">
 <strong>${escapeHTML(c.name)}</strong>
@@ -356,12 +424,15 @@ list.innerHTML=chatConversations.map((c,index)=>`
 async function openChat(index){
 const conversation=chatConversations[index];
 if(!conversation)return;
+
 activeChatPhone=conversation.phone;
 activeChatName=conversation.name;
 activeChatKey=conversation.key;
+
 document.getElementById("chatReplyBox").style.display="block";
 document.getElementById("chatCustomerTitle").textContent="Chat with "+activeChatName+" ("+activeChatPhone+")";
 document.getElementById("chatReplyMessage").innerText="";
+
 await refreshConversation();
 document.getElementById("chatReplyBox").scrollIntoView({behavior:"smooth"});
 }
@@ -369,31 +440,53 @@ document.getElementById("chatReplyBox").scrollIntoView({behavior:"smooth"});
 async function refreshConversation(){
 const box=document.getElementById("chat-conversation");
 if(!activeChatPhone||!activeChatKey)return;
+
 const {data,error}=await supabaseClient.from("chats").select("*")
 .eq("phone",activeChatPhone).eq("chat_key",activeChatKey).order("created_at",{ascending:true});
+
 if(error){box.innerText=error.message;return;}
+
 box.innerHTML="";
-if(!data||!data.length){box.innerText="No messages in this conversation.";return;}
+
+if(!data||!data.length){
+box.innerText="No messages in this conversation.";
+return;
+}
+
 data.forEach(msg=>{
 const div=document.createElement("div");
 div.className="chat-message "+(msg.sender==="customer"?"chat-from-customer":"chat-from-admin");
 div.textContent=(msg.sender==="customer"?"Customer: ":"Admin: ")+msg.message;
 box.appendChild(div);
 });
+
 box.scrollTop=box.scrollHeight;
 }
 
 async function sendAdminReply(){
 const message=document.getElementById("chatReplyText").value.trim();
 const result=document.getElementById("chatReplyMessage");
-if(!message||!activeChatPhone||!activeChatKey){result.innerText="Write a message first.";return;}
+
+if(!message||!activeChatPhone||!activeChatKey){
+result.innerText="Write a message first.";
+return;
+}
+
 result.innerText="Sending...";
+
 const {error}=await supabaseClient.from("chats").insert([{
-customer_name:activeChatName,phone:activeChatPhone,message,sender:"admin",chat_key:activeChatKey
+customer_name:activeChatName,
+phone:activeChatPhone,
+message,
+sender:"admin",
+chat_key:activeChatKey
 }]);
+
 if(error){result.innerText=error.message;return;}
+
 document.getElementById("chatReplyText").value="";
 result.innerText="Reply sent!";
+
 await refreshConversation();
 await loadChats();
 }
@@ -401,9 +494,15 @@ await loadChats();
 // CATEGORIES
 async function loadCategories(){
 const {data,error}=await supabaseClient.from("categories").select("id,name").eq("is_active",true);
-if(error){document.getElementById("productMessage").innerText=error.message;return;}
+
+if(error){
+document.getElementById("productMessage").innerText=error.message;
+return;
+}
+
 const select=document.getElementById("pcategory");
 select.innerHTML='<option value="">Select Category</option>';
+
 (data||[]).forEach(category=>{
 const option=document.createElement("option");
 option.value=category.id;
@@ -416,10 +515,15 @@ select.appendChild(option);
 async function uploadProductMedia(file){
 const extension=file.name.split(".").pop().toLowerCase();
 const fileName=Date.now()+"-"+Math.random().toString(36).slice(2)+"."+extension;
+
 const {error}=await supabaseClient.storage.from("product-images").upload(fileName,file,{
-cacheControl:"3600",upsert:false,contentType:file.type
+cacheControl:"3600",
+upsert:false,
+contentType:file.type
 });
+
 if(error)throw error;
+
 const {data}=supabaseClient.storage.from("product-images").getPublicUrl(fileName);
 return data.publicUrl;
 }
@@ -431,6 +535,7 @@ const description=document.getElementById("pdesc").value.trim();
 const originalPrice=Number(document.getElementById("pprice").value);
 const discount=Number(document.getElementById("pdiscount").value);
 const salePrice=calculateSalePrice(originalPrice,discount);
+const deliveryCharge=Number(document.getElementById("pdelivery").value);
 const stock=Number(document.getElementById("pstock").value);
 const files=Array.from(document.getElementById("pimageFiles").files);
 const videoFile=document.getElementById("pvideoFile").files[0];
@@ -442,56 +547,90 @@ if(!name||document.getElementById("pprice").value===""||
 !Number.isFinite(originalPrice)||originalPrice<0||
 document.getElementById("pdiscount").value===""||
 !Number.isFinite(discount)||discount<0||discount>99||
+document.getElementById("pdelivery").value===""||
+!Number.isFinite(deliveryCharge)||deliveryCharge<0||
 document.getElementById("pstock").value===""||
 !Number.isInteger(stock)||stock<0){
-message.innerText="Please enter a valid name, price, discount and stock.";
+message.innerText="Please enter valid name, price, discount, delivery charges and stock.";
 return;
 }
-if(!editingProductId&&!files.length){message.innerText="Please choose at least one product image.";return;}
-if(files.length>10){message.innerText="Maximum 10 images allowed.";return;}
+
+if(!editingProductId&&!files.length){
+message.innerText="Please choose at least one product image.";
+return;
+}
+
+if(files.length>10){
+message.innerText="Maximum 10 images allowed.";
+return;
+}
+
 for(const file of files){
 if(!file.type.startsWith("image/")||file.size>5*1024*1024){
-message.innerText="Each image must be valid and smaller than 5 MB.";return;
+message.innerText="Each image must be valid and smaller than 5 MB.";
+return;
 }
 }
+
 if(videoFile&&(!videoFile.type.startsWith("video/")||videoFile.size>20*1024*1024)){
-message.innerText="Video must be valid and smaller than 20 MB.";return;
+message.innerText="Video must be valid and smaller than 20 MB.";
+return;
 }
+
 button.disabled=true;
+
 try{
 let media=[];
+
 if(editingProductId){
 const {data:oldProduct,error:fetchError}=await supabaseClient.from("products")
 .select("media_urls,image_url").eq("id",editingProductId).single();
+
 if(fetchError)throw fetchError;
+
 media=oldProduct.media_urls||[];
-if(!media.length&&oldProduct.image_url)media=[{type:"image",url:oldProduct.image_url}];
+
+if(!media.length&&oldProduct.image_url){
+media=[{type:"image",url:oldProduct.image_url}];
 }
+}
+
 if(files.length||videoFile){
 media=[];
 message.innerText="Uploading images...";
+
 for(const file of files){
 const url=await uploadProductMedia(file);
 media.push({type:"image",url});
 }
+
 if(videoFile){
 message.innerText="Uploading video...";
 const videoUrl=await uploadProductMedia(videoFile);
 media.push({type:"video",url:videoUrl});
 }
 }
+
 const productData={
-name,description,price:salePrice,
+name,
+description,
+price:salePrice,
 original_price:discount>0?originalPrice:null,
-discount_percent:discount,stock,
+discount_percent:discount,
+delivery_charge:deliveryCharge,
+stock,
 category_id:category?Number(category):null
 };
+
 if(media.length){
 productData.image_url=media.find(m=>m.type==="image")?.url||media[0].url;
 productData.media_urls=media;
 }
+
 message.innerText="Saving product...";
+
 let result;
+
 if(editingProductId){
 result=await supabaseClient.from("products").update(productData).eq("id",editingProductId);
 }else{
@@ -500,36 +639,52 @@ productData.media_urls=media;
 productData.is_active=true;
 result=await supabaseClient.from("products").insert(productData);
 }
+
 if(result.error)throw result.error;
-message.innerText=editingProductId?"Product updated successfully!":"Product and media added successfully!";
+
+message.innerText=editingProductId
+?"Product updated successfully!"
+:"Product and media added successfully!";
+
 cancelEdit();
 await loadProducts();
+
 }catch(error){
 message.innerText="Error: "+error.message;
 console.error(error);
-}finally{button.disabled=false;}
+}finally{
+button.disabled=false;
+}
 }
 
 // EDIT PRODUCT
 async function editProduct(id){
 const {data:p,error}=await supabaseClient.from("products").select("*").eq("id",id).single();
+
 if(error){alert(error.message);return;}
+
 editingProductId=id;
+
 document.getElementById("pname").value=p.name||"";
 document.getElementById("pdesc").value=p.description||"";
 document.getElementById("pprice").value=p.original_price!==null&&p.original_price!==undefined?p.original_price:p.price;
 document.getElementById("pdiscount").value=p.discount_percent||0;
+document.getElementById("pdelivery").value=p.delivery_charge??0;
 document.getElementById("pstock").value=p.stock||0;
 document.getElementById("pcategory").value=p.category_id||"";
+
 document.getElementById("pimageFiles").value="";
 document.getElementById("pvideoFile").value="";
 document.getElementById("imagePreview").innerHTML="";
+
 document.getElementById("imageMessage").innerText="Leave media empty to keep existing images and video.";
 document.getElementById("videoMessage").innerText="Leave video empty to keep existing video.";
+
 document.getElementById("productFormHeading").innerText="Edit Product";
 document.getElementById("addProductButton").innerText="Update Product";
 document.getElementById("cancelEditButton").style.display="inline-block";
 document.getElementById("productMessage").innerText="";
+
 updateSalePreview();
 document.getElementById("productFormBox").scrollIntoView({behavior:"smooth"});
 }
@@ -537,42 +692,54 @@ document.getElementById("productFormBox").scrollIntoView({behavior:"smooth"});
 // CANCEL EDIT
 function cancelEdit(){
 editingProductId=null;
-["pname","pdesc","pprice","pdiscount","pstock","pimageFiles","pvideoFile","pcategory"].forEach(id=>{
+
+["pname","pdesc","pprice","pstock","pimageFiles","pvideoFile","pcategory"].forEach(id=>{
 document.getElementById(id).value="";
 });
+
 document.getElementById("pdiscount").value="0";
+document.getElementById("pdelivery").value="0";
 document.getElementById("imagePreview").innerHTML="";
 document.getElementById("imageMessage").innerText="Select up to 10 images. Maximum 5 MB each.";
 document.getElementById("videoMessage").innerText="Select one video. Maximum 20 MB.";
 document.getElementById("productFormHeading").innerText="Add Product";
 document.getElementById("addProductButton").innerText="Add Product";
 document.getElementById("cancelEditButton").style.display="none";
+
 updateSalePreview();
 }
 
 // LOAD PRODUCTS
 async function loadProducts(){
 const {data,error}=await supabaseClient.from("products")
-.select("id,name,price,original_price,discount_percent,stock,image_url,media_urls,is_active,categories(name)")
+.select("id,name,price,original_price,discount_percent,delivery_charge,stock,image_url,media_urls,is_active,categories(name)")
 .order("created_at",{ascending:false});
+
 const list=document.getElementById("productList");
+
 if(error){list.innerText=error.message;return;}
 if(!data||!data.length){list.innerHTML="<p>No products yet.</p>";return;}
+
 list.innerHTML=data.map(p=>{
 const hasDiscount=Number(p.discount_percent)>0;
+
 return `
 <div class="item">
 ${p.image_url?`<img src="${escapeHTML(p.image_url)}" alt="" style="width:100px;height:100px;object-fit:contain;">`:""}
 <strong>${escapeHTML(p.name)}</strong>
+
 ${hasDiscount?`
 <p>Original Price: <del>Rs. ${Number(p.original_price).toLocaleString("en-PK")}</del></p>
 <p>Discount: <strong>${Number(p.discount_percent)}% OFF</strong></p>
 <p>Sale Price: <strong style="color:#198754">Rs. ${Number(p.price).toLocaleString("en-PK")}</strong></p>
 <span class="sale-badge">SALE</span>`:`
 <p>Price: Rs. ${Number(p.price).toLocaleString("en-PK")}</p>`}
+
+<p><strong>Delivery Charges:</strong> Rs. ${Number(p.delivery_charge||0).toLocaleString("en-PK")}</p>
 <p>Stock: ${p.stock}</p>
 <p>Media files: ${(p.media_urls||[]).length}</p>
 <p>Category: ${escapeHTML(p.categories?.name||"None")}</p>
+
 <button class="edit" onclick="editProduct(${JSON.stringify(p.id)})">Edit Product</button>
 <button class="delete" onclick="deleteProduct(${JSON.stringify(p.id)})">Delete</button>
 </div>`;
@@ -581,8 +748,11 @@ ${hasDiscount?`
 
 async function deleteProduct(id){
 if(!confirm("Delete this product?"))return;
+
 const {error}=await supabaseClient.from("products").delete().eq("id",id);
+
 if(error){alert(error.message);return;}
+
 await loadProducts();
 }
 
@@ -590,15 +760,25 @@ await loadProducts();
 async function loadOrders(){
 const list=document.getElementById("orderList");
 list.innerText="Loading orders...";
+
 const {data:orders,error}=await supabaseClient.from("orders").select("*").order("created_at",{ascending:false});
+
 if(error){list.innerText=error.message;return;}
 if(!orders||!orders.length){list.innerHTML="<p>No orders yet.</p>";return;}
+
 const orderIds=orders.map(o=>o.id);
+
 const {data:items,error:itemsError}=await supabaseClient.from("order_items")
 .select("order_id,product_name,quantity,unit_price,subtotal").in("order_id",orderIds);
-if(itemsError){list.innerText="Order products could not load: "+itemsError.message;return;}
+
+if(itemsError){
+list.innerText="Order products could not load: "+itemsError.message;
+return;
+}
+
 list.innerHTML=orders.map(o=>{
 const orderItems=(items||[]).filter(item=>item.order_id===o.id);
+
 return `
 <div class="item">
 <h3>Order: ${escapeHTML(o.order_number)}</h3>
@@ -606,6 +786,7 @@ return `
 <p><strong>Phone:</strong> ${escapeHTML(o.phone)}</p>
 <p><strong>City:</strong> ${escapeHTML(o.city)}</p>
 <p><strong>Address:</strong> ${escapeHTML(o.address)}</p>
+
 <h4>Ordered Products</h4>
 <div class="order-products">
 ${orderItems.length?orderItems.map(item=>`
@@ -616,15 +797,19 @@ ${orderItems.length?orderItems.map(item=>`
 <p>Subtotal: Rs. ${Number(item.subtotal).toLocaleString()}</p>
 </div>`).join(""):"<p>No product details found.</p>"}
 </div>
+
+<p><strong>Delivery Charges:</strong> Rs. ${Number(o.delivery_charge||0).toLocaleString()}</p>
 <h3>Total: Rs. ${Number(o.total).toLocaleString()}</h3>
 <p><strong>Payment Method:</strong> ${escapeHTML(o.payment_method)}</p>
 <p><strong>Payment Status:</strong> ${escapeHTML(o.payment_status||"pending")}</p>
+
 <label>Update Payment Status</label>
 <select id="payment-status-${o.id}">
 <option value="pending" ${o.payment_status==="pending"?"selected":""}>Pending</option>
 <option value="paid" ${o.payment_status==="paid"?"selected":""}>Paid</option>
 </select>
 <button onclick="updatePaymentStatus('${o.id}')">Update Payment</button>
+
 <p><strong>Order Status:</strong> ${escapeHTML(o.status)}</p>
 <label>Update Order Status</label>
 <select id="status-${o.id}">
@@ -634,6 +819,7 @@ ${orderItems.length?orderItems.map(item=>`
 <option value="delivered" ${o.status==="delivered"?"selected":""}>Delivered</option>
 <option value="cancelled" ${o.status==="cancelled"?"selected":""}>Cancelled</option>
 </select>
+
 <button onclick="updateOrder('${o.id}')">Update Status</button>
 <button class="delete" onclick="deleteOrder('${o.id}')">Delete Order</button>
 </div>`;
@@ -642,31 +828,55 @@ ${orderItems.length?orderItems.map(item=>`
 
 async function updatePaymentStatus(id){
 const paymentStatus=document.getElementById("payment-status-"+id).value;
+
 const {error}=await supabaseClient.from("orders").update({payment_status:paymentStatus}).eq("id",id);
+
 if(error){alert(error.message);return;}
+
 alert("Payment status updated!");
 await loadOrders();
 }
 
 async function updateOrder(id){
 const status=document.getElementById("status-"+id).value;
+
 const {error}=await supabaseClient.from("orders").update({status}).eq("id",id);
+
 if(error){alert(error.message);return;}
+
 alert("Order status updated!");
 await loadOrders();
 }
 
 async function deleteOrder(id){
 if(!confirm("Are you sure you want to permanently delete this order and its products?"))return;
+
 try{
 const {error:itemsError}=await supabaseClient.from("order_items").delete().eq("order_id",id);
-if(itemsError){alert("Could not delete order products: "+itemsError.message);return;}
+
+if(itemsError){
+alert("Could not delete order products: "+itemsError.message);
+return;
+}
+
 const {data:deletedOrder,error:orderError}=await supabaseClient.from("orders").delete().eq("id",id).select("id");
-if(orderError){alert("Could not delete order: "+orderError.message);return;}
-if(!deletedOrder||deletedOrder.length===0){alert("Order was NOT deleted. Please check the DELETE policy.");return;}
+
+if(orderError){
+alert("Could not delete order: "+orderError.message);
+return;
+}
+
+if(!deletedOrder||deletedOrder.length===0){
+alert("Order was NOT deleted. Please check the DELETE policy.");
+return;
+}
+
 alert("Order deleted successfully!");
 await loadOrders();
-}catch(error){alert("Unexpected error: "+error.message);}
+
+}catch(error){
+alert("Unexpected error: "+error.message);
+}
 }
 </script>
 </body>
