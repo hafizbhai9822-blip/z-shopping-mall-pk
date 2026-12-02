@@ -4,12 +4,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Z.Shopping Mall.pk</title>
+<title>Z.Shopping Mall.pk | Online Shopping in Pakistan</title>
+<meta name="description" content="Shop online at Z.Shopping Mall.pk. Discover quality products, multiple payment methods and delivery across Pakistan.">
+<meta name="theme-color" content="#087f5b">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 
 <style>
+/* STORE LOGO */
+.header .logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: bold;
+}
+.header .logo img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.header .logo span {
+  display: inline-block;
+}
+
 /* STORE REVIEWS */
 #store-reviews {
   padding: 45px 20px;
@@ -199,13 +220,24 @@
   border-radius: 6px;
   cursor: pointer;
 }
+
+/* MOBILE HEADER */
+@media (max-width: 600px) {
+  .header .logo img {
+    width: 45px;
+    height: 45px;
+  }
+}
 </style>
 </head>
 
 <body>
 
 <header class="header">
-  <div class="logo">Z.Shopping <span>Mall.pk</span></div>
+  <div class="logo">
+    <img src="logo.png" alt="Z.Shopping Mall.pk Logo">
+    <span>Z.Shopping Mall.pk</span>
+  </div>
   <nav>
     <a href="#home">Home</a>
     <a href="#categories">Categories</a>
