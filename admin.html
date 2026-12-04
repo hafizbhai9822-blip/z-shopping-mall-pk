@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,6 +28,10 @@ button:disabled{opacity:.6;cursor:not-allowed}
 .sale-price{color:#198754;font-size:22px;font-weight:bold}
 .sale-badge{display:inline-block;background:#e53935;color:white;padding:5px 10px;border-radius:5px;font-weight:bold}
 .delivery-input{background:#f0fff5;border:1px solid #b7dfc5;border-radius:8px;padding:12px;margin:12px 0}
+.password-wrap{position:relative;width:100%}
+.password-wrap input{padding-right:55px}
+.password-toggle{position:absolute;right:5px;top:13px;margin:0;padding:7px 10px;background:transparent;color:#14213d;font-size:20px;line-height:1}
+.password-toggle:hover{background:#eef1f5}
 </style>
 </head>
 <body>
@@ -36,7 +39,10 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <div class="box" id="loginBox">
 <h2>Admin Login</h2>
 <input type="email" id="email" placeholder="Email">
-<input type="password" id="password" placeholder="Password">
+<div class="password-wrap">
+<input type="password" id="password" placeholder="Password" autocomplete="current-password">
+<button type="button" class="password-toggle" id="togglePassword" onclick="togglePasswordVisibility()" aria-label="Show password" title="Show password">👁️</button>
+</div>
 <button onclick="login()">Login</button>
 <p id="message"></p>
 </div>
@@ -234,6 +240,18 @@ return;
 
 message.innerText=file.name;
 });
+
+// SHOW / HIDE PASSWORD
+function togglePasswordVisibility(){
+const passwordInput=document.getElementById("password");
+const toggleButton=document.getElementById("togglePassword");
+const isHidden=passwordInput.type==="password";
+
+passwordInput.type=isHidden?"text":"password";
+toggleButton.textContent=isHidden?"🙈":"👁️";
+toggleButton.setAttribute("aria-label",isHidden?"Hide password":"Show password");
+toggleButton.title=isHidden?"Hide password":"Show password";
+}
 
 // LOGIN
 async function login(){
