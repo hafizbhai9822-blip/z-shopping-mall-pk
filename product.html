@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -89,7 +88,7 @@ return;
 
 const {data:product,error}=await supabaseClient
 .from("products")
-.select("id,name,description,price,original_price,discount_percent,image_url,stock,media_urls,delivery_charge")
+.select("id,name,description,price,original_price,discount_percent,image_url,stock,media_urls,delivery_charge,sizes,colors")
 .eq("id",id)
 .eq("is_active",true)
 .maybeSingle();
@@ -106,6 +105,9 @@ const price=Number(product.price||0);
 const original=Number(product.original_price||0);
 const discount=Number(product.discount_percent||0);
 const productDeliveryCharge=Number(product.delivery_charge||0);
+
+const availableSizes=Array.isArray(product.sizes)?product.sizes:[];
+const availableColors=Array.isArray(product.colors)?product.colors:[];
 
 const priceHTML=discount>0&&original>price
 ? `<span class="old-price">Rs. ${money(original)}</span>
@@ -204,6 +206,24 @@ ${Number(product.stock)>0?"In Stock":"Out of Stock"}
 <input type="checkbox" id="default-address">
 <label for="default-address">Save as my default address</label>
 </div>
+
+${availableSizes.length?`
+<h3>Choose Product Size</h3>
+<label for="selected-size">Available Sizes *</label>
+<select id="selected-size" required>
+<option value="">Select Size</option>
+${availableSizes.map(size=>`<option value="${escapeHTML(size)}">${escapeHTML(size)}</option>`).join("")}
+</select>
+`:""}
+
+${availableColors.length?`
+<h3>Choose Product Color</h3>
+<label for="selected-color">Available Colors *</label>
+<select id="selected-color" required>
+<option value="">Select Color</option>
+${availableColors.map(color=>`<option value="${escapeHTML(color)}">${escapeHTML(color)}</option>`).join("")}
+</select>
+`:""}
 
 <h3>Order Quantity</h3>
 <label for="order-quantity">Quantity *</label>
@@ -534,8 +554,23 @@ const addressType=document.getElementById("address-type").value;
 const quantity=Number(quantityInput.value);
 const method=paymentMethod.value;
 
+const selectedSize=document.getElementById("selected-size")?.value||"";
+const selectedColor=document.getElementById("selected-color")?.value||"";
+
 if(!name||phone.length<10||!city||!area||!address){
 alert("Please complete all required information and enter a valid mobile number.");
+return;
+}
+
+if(availableSizes.length&&!selectedSize){
+alert("Please select a product size.");
+document.getElementById("selected-size")?.focus();
+return;
+}
+
+if(availableColors.length&&!selectedColor){
+alert("Please select a product color.");
+document.getElementById("selected-color")?.focus();
 return;
 }
 
@@ -554,7 +589,9 @@ product_id:product.id,
 product_name:product.name,
 quantity:quantity,
 unit_price:price,
-subtotal:summary.productTotal
+subtotal:summary.productTotal,
+selected_size:selectedSize||null,
+selected_color:selectedColor||null
 }];
 
 button.disabled=true;
@@ -621,6 +658,8 @@ message+=`Address: ${address}\nNearby Place: ${nearby}\n`;
 message+=`Address Type: ${addressType}\n`;
 message+=`Payment Method: ${method}\n\n`;
 message+=`Product: ${product.name}\n`;
+message+=`Size: ${selectedSize||"Not selected"}\n`;
+message+=`Color: ${selectedColor||"Not selected"}\n`;
 message+=`Quantity: ${quantity}\n`;
 message+=`Unit Price: Rs. ${price}\n`;
 message+=`Product Total: Rs. ${summary.productTotal}\n`;
