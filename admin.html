@@ -41,9 +41,9 @@ button:disabled{opacity:.6;cursor:not-allowed}
 <input type="email" id="email" placeholder="Email">
 <div class="password-wrap">
 <input type="password" id="password" placeholder="Password">
-<button type="button" class="password-toggle" onclick="togglePasswordVisibility()">👁️</button>
+<button type="button" class="password-toggle" id="passwordToggle">👁️</button>
 </div>
-<button onclick="login()">Login</button>
+<button type="button" id="loginButton">Login</button>
 <p id="loginMessage"></p>
 </div>
 
@@ -169,6 +169,9 @@ const p=document.getElementById("password");
 p.type=p.type==="password"?"text":"password";
 }
 
+document.getElementById("passwordToggle").addEventListener("click",togglePasswordVisibility);
+document.getElementById("loginButton").addEventListener("click",adminLogin);
+
 function calculateSalePrice(price,discount){
 return Math.round((price-(price*discount/100))*100)/100;
 }
@@ -189,7 +192,7 @@ ${discount>0?`<span class="sale-badge">${discount}% OFF</span>`:""}
 document.getElementById("pprice").addEventListener("input",updateSalePreview);
 document.getElementById("pdiscount").addEventListener("input",updateSalePreview);
 
-async function login(){
+async function adminLogin(){
 const email=document.getElementById("email").value.trim();
 const password=document.getElementById("password").value;
 const message=document.getElementById("loginMessage");
