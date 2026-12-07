@@ -207,7 +207,7 @@ return;
 }
 
 const {data:admin,error:adminError}=await supabaseClient
-.from("admin_users").select("*").eq("email",email).maybeSingle();
+.from("admin_users").select("*").eq("user_id",(await supabaseClient.auth.getUser()).data.user.id).maybeSingle();
 
 if(adminError||!admin){
 await supabaseClient.auth.signOut();
