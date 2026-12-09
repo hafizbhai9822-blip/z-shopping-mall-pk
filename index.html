@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -14,7 +13,6 @@
 <script src="supabase.js"></script>
 
 <style>
-/* STORE LOGO */
 .header .logo {
   display: flex;
   align-items: center;
@@ -31,7 +29,6 @@
   display: inline-block;
 }
 
-/* STORE REVIEWS */
 #store-reviews {
   padding: 45px 20px;
   max-width: 1000px;
@@ -135,13 +132,11 @@
   cursor: not-allowed;
 }
 
-/* WISHLIST LINK */
 .wishlist-nav {
   color: #e63946 !important;
   font-weight: bold;
 }
 
-/* CUSTOMER CHAT */
 #chat-open {
   position: fixed;
   bottom: 20px;
@@ -221,7 +216,6 @@
   cursor: pointer;
 }
 
-/* MOBILE HEADER */
 @media (max-width: 600px) {
   .header .logo img {
     width: 45px;
@@ -284,7 +278,6 @@
   <div id="products" class="products"></div>
 </section>
 
-<!-- STORE RATINGS AND CUSTOMER REVIEWS -->
 <section id="store-reviews">
   <h2>⭐ Customer Reviews</h2>
 
@@ -333,7 +326,6 @@
   <p>© 2026 Z.Shopping Mall.pk. All Rights Reserved.</p>
 </footer>
 
-<!-- CUSTOMER CHAT -->
 <button id="chat-open">💬 Chat with Us</button>
 
 <div id="chat-box">
@@ -443,14 +435,14 @@ async function loadStoreReviews() {
   });
 }
 
-// SUBMIT CUSTOMER REVIEW
+// SUBMIT CUSTOMER REVIEW - FIXED UUID LOOKUP
 
 document.getElementById("review-form").addEventListener("submit", async (e) => {
   e.preventDefault();
 
   const button = e.target.querySelector("button");
 
-  const orderId = document.getElementById("review-order-id").value.trim();
+  const orderNumber = document.getElementById("review-order-id").value.trim();
   const phone = document.getElementById("review-phone").value.trim();
   const rating = Number(document.getElementById("review-rating").value);
   const review = document.getElementById("review-text").value.trim();
@@ -459,10 +451,31 @@ document.getElementById("review-form").addEventListener("submit", async (e) => {
   button.textContent = "Submitting...";
 
   try {
+    // First find the order using its order number and phone
+    const { data: order, error: orderError } = await supabaseClient
+      .from("orders")
+      .select("id")
+      .eq("order_number", orderNumber)
+      .eq("phone", phone)
+      .eq("status", "delivered")
+      .maybeSingle();
+
+    if (orderError) {
+      console.error("Order verification error:", orderError);
+      alert("Order verification error: " + orderError.message);
+      return;
+    }
+
+    if (!order) {
+      alert("Delivered order nahi mila. Order ID aur mobile number check karein.");
+      return;
+    }
+
+    // Send the actual UUID to the review function
     const { data, error } = await supabaseClient.rpc(
       "submit_store_review",
       {
-        p_order_id: orderId,
+        p_order_id: order.id,
         p_phone: phone,
         p_rating: rating,
         p_review: review
@@ -471,12 +484,7 @@ document.getElementById("review-form").addEventListener("submit", async (e) => {
 
     if (error) {
       console.error("Review submission error:", error);
-
-      if (error.code === "23505") {
-        alert("You have already submitted a review for this order.");
-      } else {
-        alert("Review submit nahi hua. Confirm karein ke order delivered hai aur Order ID aur mobile number sahi hain.");
-      }
+      alert("Review submit error: " + error.message);
       return;
     }
 
@@ -484,6 +492,9 @@ document.getElementById("review-form").addEventListener("submit", async (e) => {
     e.target.reset();
     await loadStoreReviews();
 
+  } catch (err) {
+    console.error("Review error:", err);
+    alert("Review error: " + err.message);
   } finally {
     button.disabled = false;
     button.textContent = "Submit Review";
