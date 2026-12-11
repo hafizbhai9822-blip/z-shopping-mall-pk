@@ -1,0 +1,9 @@
+
+{
+  "rewrites": [
+    {
+      "source": "/share/product",
+      "destination": "/api/share-product"
+    }
+  ]
+}
