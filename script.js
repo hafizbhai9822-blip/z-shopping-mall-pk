@@ -42,7 +42,6 @@ function toggleWishlist(id) {
   }
 
   saveWishlist(wishlist);
-
   showProducts();
   updateWishlistCount();
   renderWishlist();
@@ -52,9 +51,7 @@ function updateWishlistCount() {
   const count = getWishlist().length;
   const element = document.getElementById("wishlist-count");
 
-  if (element) {
-    element.textContent = count;
-  }
+  if (element) element.textContent = count;
 }
 
 function escapeHTML(value) {
@@ -94,6 +91,96 @@ function getDiscountHTML(product) {
   }
 
   return `<p><strong>Rs. ${formatPrice(sale)}</strong></p>`;
+}
+
+// PRODUCT SHARE SYSTEM
+
+function getProductShareData(id) {
+  const product = products.find(p => String(p.id) === String(id));
+
+  if (!product) return null;
+
+  const link = new URL(
+    "product.html?id=" + encodeURIComponent(product.id),
+    window.location.origin
+  ).href;
+
+  const message =
+    `Check out ${product.name} at Z.Shopping Mall.pk!\n` +
+    `Price: Rs. ${formatPrice(product.price)}\n` +
+    link;
+
+  return { product, link, message };
+}
+
+function shareProduct(id, platform) {
+  const data = getProductShareData(id);
+
+  if (!data) {
+    alert("Product not found.");
+    return;
+  }
+
+  const { link, message } = data;
+
+  if (platform === "whatsapp") {
+    window.open(
+      "https://wa.me/?text=" + encodeURIComponent(message),
+      "_blank"
+    );
+    return;
+  }
+
+  if (platform === "facebook") {
+    window.open(
+      "https://www.facebook.com/sharer/sharer.php?u=" +
+      encodeURIComponent(link),
+      "_blank"
+    );
+    return;
+  }
+
+  if (platform === "copy") {
+    copyProductLink(link);
+    return;
+  }
+
+  if (platform === "native") {
+    if (navigator.share) {
+      navigator.share({
+        title: "Z.Shopping Mall.pk",
+        text: message,
+        url: link
+      }).catch(error => {
+        if (error.name !== "AbortError") {
+          console.error("Share error:", error);
+        }
+      });
+    } else {
+      copyProductLink(link);
+    }
+  }
+}
+
+async function copyProductLink(link) {
+  try {
+    await navigator.clipboard.writeText(link);
+    alert("Product link copied successfully!");
+  } catch (error) {
+    const input = document.createElement("textarea");
+    input.value = link;
+    document.body.appendChild(input);
+    input.select();
+
+    const copied = document.execCommand("copy");
+    input.remove();
+
+    alert(
+      copied
+        ? "Product link copied successfully!"
+        : "Could not copy link. Please copy it manually: " + link
+    );
+  }
 }
 
 async function loadProducts() {
@@ -136,13 +223,16 @@ function showProducts(list = products) {
 
   container.innerHTML = list.map(p => {
     const saved = isWishlisted(p.id);
+    const safeId = escapeHTML(p.id);
+    const productLink =
+      "product.html?id=" + encodeURIComponent(p.id);
 
     return `
       <div class="product-card" style="position:relative;">
 
         <button
           type="button"
-          onclick="toggleWishlist('${escapeHTML(p.id)}')"
+          onclick="toggleWishlist('${safeId}')"
           aria-label="${saved ? "Remove from wishlist" : "Add to wishlist"}"
           title="${saved ? "Remove from wishlist" : "Add to wishlist"}"
           style="position:absolute;top:10px;right:10px;z-index:2;
@@ -153,7 +243,7 @@ function showProducts(list = products) {
           ${saved ? "♥" : "♡"}
         </button>
 
-        <a href="product.html?id=${encodeURIComponent(p.id)}"
+        <a href="${productLink}"
            style="color:inherit;text-decoration:none;">
           <img
             src="${escapeHTML(p.image_url || 'https://placehold.co/400x300?text=Product')}"
@@ -164,13 +254,44 @@ function showProducts(list = products) {
 
         ${getDiscountHTML(p)}
 
-        <a href="product.html?id=${encodeURIComponent(p.id)}"
+        <a href="${productLink}"
            style="display:block;text-align:center;background:#087f5b;
            color:white;padding:11px;border-radius:6px;text-decoration:none;
            margin-top:10px;">
           ${Number(p.stock) <= 0 ? "View Details" : "View Details & Order"}
         </a>
 
+        <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;">
+
+          <button type="button"
+            onclick="shareProduct('${safeId}','whatsapp')"
+            style="flex:1;background:#25D366;color:white;border:0;
+            padding:10px 5px;border-radius:6px;cursor:pointer;">
+            WhatsApp
+          </button>
+
+          <button type="button"
+            onclick="shareProduct('${safeId}','facebook')"
+            style="flex:1;background:#1877F2;color:white;border:0;
+            padding:10px 5px;border-radius:6px;cursor:pointer;">
+            Facebook
+          </button>
+
+          <button type="button"
+            onclick="shareProduct('${safeId}','copy')"
+            style="flex:1;background:#444;color:white;border:0;
+            padding:10px 5px;border-radius:6px;cursor:pointer;">
+            Copy Link
+          </button>
+
+          <button type="button"
+            onclick="shareProduct('${safeId}','native')"
+            style="width:100%;background:#087f5b;color:white;border:0;
+            padding:10px;border-radius:6px;cursor:pointer;">
+            📤 Share Product
+          </button>
+
+        </div>
       </div>
     `;
   }).join("");
