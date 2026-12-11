@@ -100,8 +100,9 @@ function getProductShareData(id) {
 
   if (!product) return null;
 
+  // Facebook preview ke liye server-side sharing URL
   const link = new URL(
-    "product.html?id=" + encodeURIComponent(product.id),
+    "share/product?id=" + encodeURIComponent(product.id),
     window.location.origin
   ).href;
 
@@ -121,7 +122,7 @@ function shareProduct(id, platform) {
     return;
   }
 
-  const { link, message } = data;
+  const { product, link, message } = data;
 
   if (platform === "whatsapp") {
     window.open(
@@ -148,7 +149,7 @@ function shareProduct(id, platform) {
   if (platform === "native") {
     if (navigator.share) {
       navigator.share({
-        title: "Z.Shopping Mall.pk",
+        title: product.name + " | Z.Shopping Mall.pk",
         text: message,
         url: link
       }).catch(error => {
