@@ -22,6 +22,11 @@ export default async function handler(req, res) {
 
     const products = await response.json();
     const product = products[0];
+    if (!response.ok) {
+  return res.status(response.status).send(
+    "Supabase Error: " + JSON.stringify(products)
+  );
+}
 
     if (!response.ok || !product) {
       return res.status(404).send("Product not found.");
