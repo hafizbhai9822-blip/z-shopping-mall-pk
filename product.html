@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -77,12 +78,35 @@ function cleanPhone(value){
 return String(value||"").replace(/\D/g,"");
 }
 
+// Convert sizes/colors into separate selectable options.
+// Supports arrays and text such as "7 8 9 10 11".
+function normalizeOptions(value){
+let values=[];
+
+if(Array.isArray(value)){
+values=value;
+}else if(typeof value==="string"){
+values=[value];
+}
+
+return [...new Set(
+values.flatMap(item=>String(item??"").split(/[\s,;]+/))
+.map(item=>item.trim())
+.filter(Boolean)
+)];
+}
+
 async function loadProductDetail(){
 const container=document.getElementById("product-detail");
 const id=new URLSearchParams(location.search).get("id");
 
 if(!id){
 container.innerText="Product not found.";
+return;
+}
+
+if(typeof supabaseClient==="undefined"){
+container.innerText="Database connection is not available. Please refresh the page.";
 return;
 }
 
@@ -105,9 +129,10 @@ const price=Number(product.price||0);
 const original=Number(product.original_price||0);
 const discount=Number(product.discount_percent||0);
 const productDeliveryCharge=Number(product.delivery_charge||0);
+const stock=Math.max(0,Number(product.stock)||0);
 
-const availableSizes=Array.isArray(product.sizes)?product.sizes:[];
-const availableColors=Array.isArray(product.colors)?product.colors:[];
+const availableSizes=normalizeOptions(product.sizes);
+const availableColors=normalizeOptions(product.colors);
 
 const priceHTML=discount>0&&original>price
 ? `<span class="old-price">Rs. ${money(original)}</span>
@@ -137,7 +162,7 @@ container.innerHTML=`
 <div class="detail-price">${priceHTML}</div>
 
 <p><strong>Availability:</strong>
-${Number(product.stock)>0?"In Stock":"Out of Stock"}
+${stock>0?"In Stock":"Out of Stock"}
 </p>
 
 <h3>Product Details</h3>
@@ -228,7 +253,7 @@ ${availableColors.map(color=>`<option value="${escapeHTML(color)}">${escapeHTML(
 <h3>Order Quantity</h3>
 <label for="order-quantity">Quantity *</label>
 <input type="number" id="order-quantity" value="1" min="1"
-max="${Math.max(0,Number(product.stock))}" required>
+max="${stock}" required>
 
 <h3>Payment Method</h3>
 <label for="payment-method">Select Payment Method *</label>
@@ -268,8 +293,8 @@ max="${Math.max(0,Number(product.stock))}" required>
 </div>
 
 <button class="place-order-btn" id="place-order-btn" type="submit"
-${Number(product.stock)<=0?"disabled":""}>
-${Number(product.stock)<=0?"Out of Stock":"Place Order"}
+${stock<=0?"disabled":""}>
+${stock<=0?"Out of Stock":"Place Order"}
 </button>
 </form>
 </section>
@@ -336,7 +361,7 @@ return paymentMethod.value==="COD"
 
 function updateSummary(){
 let quantity=Math.max(1,Number(quantityInput.value)||1);
-quantity=Math.min(quantity,Number(product.stock));
+quantity=Math.min(quantity,stock);
 quantityInput.value=quantity;
 
 const productTotal=price*quantity;
@@ -574,9 +599,17 @@ document.getElementById("selected-color")?.focus();
 return;
 }
 
-if(!Number.isInteger(quantity)||quantity<1||quantity>Number(product.stock)){
+if(!Number.isInteger(quantity)||quantity<1||quantity>stock){
 alert("Please enter a valid quantity within available stock.");
 return;
+}
+
+if(appliedCoupon){
+const currentCode=document.getElementById("coupon-code").value.trim().toUpperCase();
+if(currentCode!==appliedCoupon){
+appliedCoupon="";
+couponDiscount=0;
+}
 }
 
 const summary=updateSummary();
@@ -603,11 +636,13 @@ p_customer_name:name,
 p_phone:phone,
 p_city:city,
 p_address:fullAddress,
-p_items:items
+p_items:items,
+p_payment_method:method,
+p_coupon_code:appliedCoupon||null
 });
 
 if(error){
-console.error(error);
+console.error("Place order error:",error);
 alert("Order could not be saved: "+error.message);
 return;
 }
@@ -619,7 +654,7 @@ alert("Order response was empty. Please contact the store.");
 return;
 }
 
-const orderNumber=orderData.order_number;
+const orderNumber=orderData.order_number??orderData.id??"Saved";
 
 // Use delivery fee and total calculated by database
 const finalDelivery=Number(orderData.delivery_charge??summary.deliveryFee);
@@ -641,7 +676,7 @@ p_address_type:addressType
 
 if(saveError){
 console.error("Address save error:",saveError);
-alert("آرڈر محفوظ ہوگیا، لیکن Default Address محفوظ نہیں ہو سکا۔");
+addressStatus.textContent="آرڈر محفوظ ہوگیا، لیکن Default Address محفوظ نہیں ہو سکا۔";
 }else{
 addressStatus.textContent="آپ کا Default Address محفوظ ہوگیا ہے۔";
 }
@@ -692,7 +727,10 @@ button.textContent="Place Order";
 updateSummary();
 }
 
-loadProductDetail();
+loadProductDetail().catch(error=>{
+console.error("Product page error:",error);
+document.getElementById("product-detail").innerText="Something went wrong loading this product. Please refresh the page.";
+});
 </script>
 </body>
 </html>
