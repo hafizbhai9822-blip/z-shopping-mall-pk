@@ -656,6 +656,9 @@ return;
 }
 
 const orderNumber=orderData.order_number??orderData.id??"Saved";
+  const finalDelivery=Number(orderData.delivery_charge??summary.deliveryFee);
+const finalDiscount=Number(orderData.discount_amount??couponDiscount);
+const finalTotal=Number(orderData.total??summary.grandTotal);
 
 if(document.getElementById("default-address").checked){
 const {error:saveError}=await supabaseClient.rpc("save_customer_address",{
