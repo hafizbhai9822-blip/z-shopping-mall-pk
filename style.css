@@ -1,3 +1,4 @@
+
 /* Z.Shopping Mall.pk — Premium Design */
 :root {
   --ink:#29212a;
@@ -110,22 +111,12 @@ nav a:hover,nav a:focus {
   padding:70px 8%;
   color:white;
   background:
-    radial-gradient(circle at 82% 22%,rgba(255,255,255,.24),transparent 23%),
-    radial-gradient(circle at 72% 90%,rgba(255,218,229,.2),transparent 27%),
-    linear-gradient(120deg,#542b43 0%,#91465f 52%,#c4778e 100%);
+    linear-gradient(90deg,rgba(40,15,30,.78),rgba(40,15,30,.25)),
+    url("hero-banner.webp") center center / cover no-repeat;
 }
 
 .hero:after {
-  content:"Z";
-  position:absolute;
-  z-index:-1;
-  right:8%;
-  bottom:-155px;
-  color:rgba(255,255,255,.075);
-  font-size:clamp(300px,42vw,590px);
-  line-height:1;
-  font-weight:900;
-  font-family:Georgia,serif;
+  content:none;
 }
 
 .hero-content {
@@ -646,6 +637,7 @@ button,input,select,textarea {
   .hero {
     min-height:390px;
     padding:55px 7%;
+    background-position:center;
   }
 
   .hero-content h1 {
