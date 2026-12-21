@@ -79,7 +79,6 @@ return String(value||"").replace(/\D/g,"");
 }
 
 // Convert sizes/colors into separate selectable options.
-// Supports arrays and text such as "7 8 9 10 11".
 function normalizeOptions(value){
 let values=[];
 
@@ -90,7 +89,7 @@ values=[value];
 }
 
 return [...new Set(
-values.flatMap(item=>String(item??"").split(/[\s,;]+/))
+values.flatMap(item=>String(item??"").split(/[,;]+/))
 .map(item=>item.trim())
 .filter(Boolean)
 )];
@@ -131,8 +130,12 @@ const discount=Number(product.discount_percent||0);
 const productDeliveryCharge=Number(product.delivery_charge||0);
 const stock=Math.max(0,Number(product.stock)||0);
 
+const defaultSizes=["S","M","L","XL","XXL"];
 const availableSizes=normalizeOptions(product.sizes);
 const availableColors=normalizeOptions(product.colors);
+
+// Always show sizes in the order form.
+const sizesToShow=availableSizes.length?availableSizes:defaultSizes;
 
 const priceHTML=discount>0&&original>price
 ? `<span class="old-price">Rs. ${money(original)}</span>
@@ -232,14 +235,12 @@ ${stock>0?"In Stock":"Out of Stock"}
 <label for="default-address">Save as my default address</label>
 </div>
 
-${availableSizes.length?`
 <h3>Choose Product Size</h3>
 <label for="selected-size">Available Sizes *</label>
 <select id="selected-size" required>
 <option value="">Select Size</option>
-${availableSizes.map(size=>`<option value="${escapeHTML(size)}">${escapeHTML(size)}</option>`).join("")}
+${sizesToShow.map(size=>`<option value="${escapeHTML(size)}">${escapeHTML(size)}</option>`).join("")}
 </select>
-`:""}
 
 ${availableColors.length?`
 <h3>Choose Product Color</h3>
@@ -587,7 +588,7 @@ alert("Please complete all required information and enter a valid mobile number.
 return;
 }
 
-if(availableSizes.length&&!selectedSize){
+if(!selectedSize){
 alert("Please select a product size.");
 document.getElementById("selected-size")?.focus();
 return;
@@ -656,12 +657,6 @@ return;
 
 const orderNumber=orderData.order_number??orderData.id??"Saved";
 
-// Use delivery fee and total calculated by database
-const finalDelivery=Number(orderData.delivery_charge??summary.deliveryFee);
-const finalDiscount=Number(orderData.discount_amount??couponDiscount);
-const finalTotal=Number(orderData.total??(summary.productTotal+finalDelivery-finalDiscount));
-
-// Save default address after successful order
 if(document.getElementById("default-address").checked){
 const {error:saveError}=await supabaseClient.rpc("save_customer_address",{
 p_phone:phone,
