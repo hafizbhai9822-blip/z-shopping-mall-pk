@@ -93,97 +93,6 @@ function getDiscountHTML(product) {
   return `<p><strong>Rs. ${formatPrice(sale)}</strong></p>`;
 }
 
-// PRODUCT SHARE SYSTEM
-
-function getProductShareData(id) {
-  const product = products.find(p => String(p.id) === String(id));
-
-  if (!product) return null;
-
-  // Facebook preview ke liye server-side sharing URL
-  const link = new URL(
-    "share/product?id=" + encodeURIComponent(product.id),
-    window.location.origin
-  ).href;
-
-  const message =
-    `Check out ${product.name} at Z.Shopping Mall.pk!\n` +
-    `Price: Rs. ${formatPrice(product.price)}\n` +
-    link;
-
-  return { product, link, message };
-}
-
-function shareProduct(id, platform) {
-  const data = getProductShareData(id);
-
-  if (!data) {
-    alert("Product not found.");
-    return;
-  }
-
-  const { product, link, message } = data;
-
-  if (platform === "whatsapp") {
-    window.open(
-      "https://wa.me/?text=" + encodeURIComponent(message),
-      "_blank"
-    );
-    return;
-  }
-
-  if (platform === "facebook") {
-    window.open(
-      "https://www.facebook.com/sharer/sharer.php?u=" +
-      encodeURIComponent(link),
-      "_blank"
-    );
-    return;
-  }
-
-  if (platform === "copy") {
-    copyProductLink(link);
-    return;
-  }
-
-  if (platform === "native") {
-    if (navigator.share) {
-      navigator.share({
-        title: product.name + " | Z.Shopping Mall.pk",
-        text: message,
-        url: link
-      }).catch(error => {
-        if (error.name !== "AbortError") {
-          console.error("Share error:", error);
-        }
-      });
-    } else {
-      copyProductLink(link);
-    }
-  }
-}
-
-async function copyProductLink(link) {
-  try {
-    await navigator.clipboard.writeText(link);
-    alert("Product link copied successfully!");
-  } catch (error) {
-    const input = document.createElement("textarea");
-    input.value = link;
-    document.body.appendChild(input);
-    input.select();
-
-    const copied = document.execCommand("copy");
-    input.remove();
-
-    alert(
-      copied
-        ? "Product link copied successfully!"
-        : "Could not copy link. Please copy it manually: " + link
-    );
-  }
-}
-
 async function loadProducts() {
   const container = document.getElementById("products");
 
@@ -262,37 +171,6 @@ function showProducts(list = products) {
           ${Number(p.stock) <= 0 ? "View Details" : "View Details & Order"}
         </a>
 
-        <div style="display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;">
-
-          <button type="button"
-            onclick="shareProduct('${safeId}','whatsapp')"
-            style="flex:1;background:#25D366;color:white;border:0;
-            padding:10px 5px;border-radius:6px;cursor:pointer;">
-            WhatsApp
-          </button>
-
-          <button type="button"
-            onclick="shareProduct('${safeId}','facebook')"
-            style="flex:1;background:#1877F2;color:white;border:0;
-            padding:10px 5px;border-radius:6px;cursor:pointer;">
-            Facebook
-          </button>
-
-          <button type="button"
-            onclick="shareProduct('${safeId}','copy')"
-            style="flex:1;background:#444;color:white;border:0;
-            padding:10px 5px;border-radius:6px;cursor:pointer;">
-            Copy Link
-          </button>
-
-          <button type="button"
-            onclick="shareProduct('${safeId}','native')"
-            style="width:100%;background:#087f5b;color:white;border:0;
-            padding:10px;border-radius:6px;cursor:pointer;">
-            📤 Share Product
-          </button>
-
-        </div>
       </div>
     `;
   }).join("");
